@@ -1,0 +1,35 @@
+{
+  "name": "vmd-core",
+  "version": "0.1.0",
+  "description": "A VMD manipulation library for JavaScript and TypeScript",
+  "homepage": "https://github.com/Mf-3d/vmd-core#readme",
+  "bugs": {
+    "url": "https://github.com/Mf-3d/vmd-core/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mf-3d/vmd-core.git"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "author": "mf7cli",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
