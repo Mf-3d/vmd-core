@@ -1,0 +1,24 @@
+import { BoneKeyframe } from "./keyframes/bone-keyframe.js";
+import { CameraKeyframe } from "./keyframes/camera-keyframe.js";
+import { LightKeyframe } from "./keyframes/light-keyframe.js";
+import { ModelDisplayKeyframe } from "./keyframes/modeldisplay-keyframe.js";
+import { MorphKeyframe } from "./keyframes/morph-keyframe.js";
+import { SelfShadowKeyframe } from "./keyframes/selfshadow-keyframe.js";
+
+export type VMDVersion = 1 | 2;
+
+export type VMDHeader = {
+  version: 2;
+  modelName: string;
+};
+
+export type VMD = {
+  header: VMDHeader;
+
+  boneKeyframes: BoneKeyframe[];
+  morphKeyframes: MorphKeyframe[];
+  cameraKeyframes: CameraKeyframe[];
+  lightKeyframes: LightKeyframe[];
+  selfShadowKeyframes: SelfShadowKeyframe[];
+  modelDisplayKeyframes: ModelDisplayKeyframe[];
+};
