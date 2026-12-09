@@ -15,4 +15,5 @@ export type BoneKeyframe = {
   position: Vector3;
   rotation: Quaternion;
   interpolation: BoneInterpolation;
+  rawInterpolation: Uint8Array;
 };

@@ -12,6 +12,10 @@ export class BinaryReader {
     }
   }
 
+  getOffset(): number {
+    return this.offset;
+  }
+
   readBytes(length: number): Uint8Array {
     if (!Number.isInteger(length) || length < 0) {
       throw new RangeError("Invalid byte length.");
@@ -25,6 +29,15 @@ export class BinaryReader {
     this.offset += length;
 
     return bytes;
+  }
+
+  readUint8(): number {
+    this.ensureAvailable(1);
+
+    const value = this.view.getUint8(this.offset);
+    this.offset += 1;
+
+    return value;
   }
 
   readUint32(): number {
