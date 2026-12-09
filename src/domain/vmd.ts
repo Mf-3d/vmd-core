@@ -4,6 +4,7 @@ import { LightKeyframe } from "./keyframes/light-keyframe.js";
 import { ModelDisplayKeyframe } from "./keyframes/modeldisplay-keyframe.js";
 import { MorphKeyframe } from "./keyframes/morph-keyframe.js";
 import { SelfShadowKeyframe } from "./keyframes/selfshadow-keyframe.js";
+import { VMDWarning } from "./types/vmd-warning.js";
 
 export type VMDVersion = 1 | 2;
 
@@ -21,4 +22,7 @@ export type VMD = {
   lightKeyframes: LightKeyframe[];
   selfShadowKeyframes: SelfShadowKeyframe[];
   modelDisplayKeyframes: ModelDisplayKeyframe[];
+
+  remainingData: Uint8Array;
+  warnings: VMDWarning[];
 };

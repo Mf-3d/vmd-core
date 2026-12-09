@@ -14,6 +14,7 @@ import {
 import { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
 import { SelfShadowKeyframe } from "../../domain/keyframes/selfshadow-keyframe.js";
 import { BezierCurve } from "../../domain/types/bezier-curve.js";
+import { VMDWarning } from "../../domain/types/vmd-warning.js";
 import type { VMD, VMDHeader } from "../../domain/vmd.js";
 import { BinaryReader } from "../binary/binary-reader.js";
 
@@ -345,6 +346,17 @@ export function readVMD(bytes: Uint8Array): VMD {
     modelDisplayCount,
   );
 
+  const remainingData = reader.readBytes(bytes.length - reader.getOffset());
+
+  const warnings: VMDWarning[] = [];
+
+  if (remainingData.length > 0) {
+    warnings.push({
+      code: "UNKNOWN_TRAILING_DATA",
+      message: `VMD contains ${remainingData.length} unknown trailing bytes.`,
+    });
+  }
+
   return {
     header,
     boneKeyframes,
@@ -353,5 +365,7 @@ export function readVMD(bytes: Uint8Array): VMD {
     lightKeyframes,
     selfShadowKeyframes,
     modelDisplayKeyframes,
+    remainingData,
+    warnings,
   };
 }

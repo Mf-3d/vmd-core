@@ -605,4 +605,30 @@ describe("readVMD()", () => {
 
     expect(() => readVMD(bytes)).toThrow();
   });
+
+  it("Preserves remaining data", async () => {
+    const bytes = await readFile("tests/fixtures/test.vmd");
+    const extraBytes = new Uint8Array([0x01, 0x02, 0x03]);
+
+    const input = new Uint8Array(bytes.length + extraBytes.length);
+    input.set(bytes);
+    input.set(extraBytes, bytes.length);
+
+    const vmd = readVMD(input);
+
+    expect(vmd.remainingData).toEqual(extraBytes);
+    expect(vmd.warnings).toEqual([
+      {
+        code: "UNKNOWN_TRAILING_DATA",
+        message: "VMD contains 3 unknown trailing bytes.",
+      },
+    ]);
+  });
+
+  it("Returns empty remaining data", async () => {
+    const bytes = await readFile("tests/fixtures/test.vmd");
+    const vmd = readVMD(bytes);
+
+    expect(vmd.remainingData).toEqual(new Uint8Array());
+  });
 });
