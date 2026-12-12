@@ -17,6 +17,7 @@ import { BezierCurve } from "../../domain/types/bezier-curve.js";
 import { VMDWarning } from "../../domain/types/vmd-warning.js";
 import type { VMD, VMDHeader } from "../../domain/vmd.js";
 import { BinaryReader } from "../binary/binary-reader.js";
+import { decodeShiftJIS } from "../encoding/shift-jis.js";
 
 const VMD_SIGNATURE = "Vocaloid Motion Data 0002";
 
@@ -35,12 +36,6 @@ export function readVMDHeader(reader: BinaryReader): VMDHeader {
     rawModelName,
     modelName,
   };
-}
-
-export function decodeShiftJIS(bytes: Uint8Array): string {
-  const nullIndex = bytes.indexOf(0);
-  const stringBytes = nullIndex === -1 ? bytes : bytes.subarray(0, nullIndex);
-  return new TextDecoder("shift_jis").decode(stringBytes);
 }
 
 export function readBoneKeyframe(reader: BinaryReader): BoneKeyframe {
