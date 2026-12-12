@@ -12,6 +12,7 @@ export type VMDHeader = {
   version: 2;
   rawModelName: Uint8Array;
   modelName: string;
+  originalModelName: string;
 };
 
 export type VMD = {

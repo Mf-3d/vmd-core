@@ -35,6 +35,7 @@ export function readVMDHeader(reader: BinaryReader): VMDHeader {
     version: 2 as const,
     rawModelName,
     modelName,
+    originalModelName: modelName,
   };
 }
 

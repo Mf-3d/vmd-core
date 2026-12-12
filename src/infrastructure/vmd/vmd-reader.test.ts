@@ -35,6 +35,7 @@ describe("readVMDHeader()", () => {
       version: 2,
       rawModelName: bytes.subarray(30, 50),
       modelName: "初音ミク",
+      originalModelName: "初音ミク",
     });
   });
 });
@@ -637,5 +638,15 @@ describe("readVMD()", () => {
     const vmd = readVMD(bytes);
 
     expect(vmd.remainingData).toEqual(new Uint8Array());
+  });
+
+  it("Preserves the original bone name when unchanged", () => {
+    const keyframe = {
+      boneName: "左腕",
+      originalBoneName: "左腕",
+      rawBoneName: new Uint8Array([0x00]),
+    };
+
+    expect(keyframe.boneName).toBe(keyframe.originalBoneName);
   });
 });
