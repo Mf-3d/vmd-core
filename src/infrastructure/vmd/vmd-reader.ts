@@ -21,7 +21,7 @@ import { BinaryReader } from "../binary/binary-reader.js";
 const VMD_SIGNATURE = "Vocaloid Motion Data 0002";
 
 export function readVMDHeader(reader: BinaryReader): VMDHeader {
-  const signature = reader.readString(30, "shift_jis");
+  const signature = decodeShiftJIS(reader.readBytes(30));
 
   if (signature !== VMD_SIGNATURE) {
     throw new Error("Invalid VMD signature.");

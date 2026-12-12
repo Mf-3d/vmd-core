@@ -60,25 +60,4 @@ describe("BinaryReader", () => {
       expect(reader.readUint8()).toBe(255);
     });
   });
-  
-  describe("readString()", () => {
-    it("Reads a Shift_JIS-encoded string", () => {
-      const data = new Uint8Array([
-        0x8f,
-        0x89,
-        0x89,
-        0xb9,
-        0x83,
-        0x7e,
-        0x83,
-        0x4e,
-        0x00,
-        ...new Array(11).fill(0xfd),
-      ]);
-
-      const reader = new BinaryReader(data);
-
-      expect(reader.readString(20, "shift_jis")).toBe("初音ミク");
-    });
-  });
 });

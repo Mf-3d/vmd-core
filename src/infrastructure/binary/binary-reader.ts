@@ -59,12 +59,4 @@ export class BinaryReader {
 
     return value;
   }
-
-  readString(length: number, encoding: string): string {
-    const bytes = this.readBytes(length);
-    const nullIndex = bytes.indexOf(0);
-    const stringBytes = nullIndex === -1 ? bytes : bytes.subarray(0, nullIndex);
-
-    return new TextDecoder(encoding).decode(stringBytes);
-  }
 }
