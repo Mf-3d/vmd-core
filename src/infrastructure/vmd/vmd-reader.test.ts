@@ -63,6 +63,7 @@ describe("readBoneKeyframe()", () => {
 
     expect(keyframe.rawBoneName).toEqual(bytes.subarray(54, 69));
     expect(keyframe.boneName).toBe("センター");
+    expect(keyframe.originalBoneName).toBe(keyframe.boneName);
     expect(keyframe.frameNumber).toBe(0);
 
     expect(keyframe.position).toEqual({
@@ -149,6 +150,7 @@ describe("readMorphKeyframe()", () => {
       bytes.subarray(morphNameOffset, morphNameOffset + 15),
     );
     expect(keyframe.morphName).toBe("base");
+    expect(keyframe.originalMorphName).toBe(keyframe.morphName);
     expect(keyframe.frameNumber).toBe(0);
     expect(keyframe.weight).toBe(0);
   });
@@ -462,6 +464,7 @@ describe("readModelDisplayKeyframe()", () => {
     expect(keyframe.ikStates[0].rawName).toEqual(
       bytes.subarray(ikNameOffset, ikNameOffset + 20),
     );
+    expect(keyframe.ikStates[0].originalName).toBe(keyframe.ikStates[0].name);
     expect(
       keyframe.ikStates.map(({ name, enabled }) => ({
         name,

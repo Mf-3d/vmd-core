@@ -67,6 +67,7 @@ export function readBoneKeyframe(reader: BinaryReader): BoneKeyframe {
   return {
     rawBoneName,
     boneName,
+    originalBoneName: boneName,
     frameNumber,
     position,
     rotation,
@@ -129,6 +130,7 @@ export function readMorphKeyframe(reader: BinaryReader): MorphKeyframe {
   return {
     rawMorphName,
     morphName,
+    originalMorphName: morphName,
     frameNumber,
     weight,
   };
@@ -317,6 +319,7 @@ export function readIKState(reader: BinaryReader): IKState {
   return {
     rawName,
     name,
+    originalName: name,
     enabled,
   };
 }

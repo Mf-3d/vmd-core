@@ -12,6 +12,11 @@ export type BoneInterpolation = {
 export type BoneKeyframe = {
   boneName: string;
   rawBoneName: Uint8Array;
+  /**
+   * The original name stored when the keyframe was read.
+   * Used to determine whether the name has been modified.
+   */
+  originalBoneName: string;
   frameNumber: number;
   position: Vector3;
   rotation: Quaternion;
