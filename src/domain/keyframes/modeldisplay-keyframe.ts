@@ -1,4 +1,5 @@
 export type IKState = {
+  rawName: Uint8Array;
   name: string;
   enabled: boolean;
 };

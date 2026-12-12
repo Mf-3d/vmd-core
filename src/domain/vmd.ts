@@ -10,6 +10,7 @@ export type VMDVersion = 1 | 2;
 
 export type VMDHeader = {
   version: 2;
+  rawModelName: Uint8Array;
   modelName: string;
 };
 

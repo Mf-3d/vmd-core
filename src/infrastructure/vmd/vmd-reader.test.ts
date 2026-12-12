@@ -26,12 +26,14 @@ import {
 describe("readVMDHeader()", () => {
   it("Reads VMD 2.0 header", async () => {
     const data = await readFile("tests/fixtures/test.vmd");
+    const bytes = new Uint8Array(data);
     const reader = new BinaryReader(data);
 
     const header = readVMDHeader(reader);
 
     expect(header).toEqual({
       version: 2,
+      rawModelName: bytes.subarray(30, 50),
       modelName: "初音ミク",
     });
   });
@@ -51,6 +53,7 @@ describe("readBoneKeyframe()", () => {
 
   it("Reads a bone keyframe", async () => {
     const data = await readFile("tests/fixtures/test.vmd");
+    const bytes = new Uint8Array(data);
     const reader = new BinaryReader(data);
 
     readVMDHeader(reader);
@@ -58,6 +61,7 @@ describe("readBoneKeyframe()", () => {
 
     const keyframe = readBoneKeyframe(reader);
 
+    expect(keyframe.rawBoneName).toEqual(bytes.subarray(54, 69));
     expect(keyframe.boneName).toBe("センター");
     expect(keyframe.frameNumber).toBe(0);
 
@@ -127,6 +131,7 @@ describe("readBoneInterpolation()", () => {
 describe("readMorphKeyframe()", () => {
   it("Reads a morph keyframe", async () => {
     const data = await readFile("tests/fixtures/test.vmd");
+    const bytes = new Uint8Array(data);
     const reader = new BinaryReader(data);
 
     readVMDHeader(reader);
@@ -136,8 +141,13 @@ describe("readMorphKeyframe()", () => {
 
     const morphCount = reader.readUint32();
     const keyframe = readMorphKeyframe(reader);
+    const morphNameOffset = 54 + boneCount * 111 + 4;
 
     expect(morphCount).toBe(18);
+
+    expect(keyframe.rawMorphName).toEqual(
+      bytes.subarray(morphNameOffset, morphNameOffset + 15),
+    );
     expect(keyframe.morphName).toBe("base");
     expect(keyframe.frameNumber).toBe(0);
     expect(keyframe.weight).toBe(0);
@@ -377,7 +387,11 @@ describe("readIKState()", () => {
 
     const reader = new BinaryReader(buffer);
 
-    expect(readIKState(reader)).toEqual({
+    const result = readIKState(reader);
+    expect({
+      name: result.name,
+      enabled: result.enabled,
+    }).toEqual({
       name: "Center",
       enabled: true,
     });
@@ -390,7 +404,11 @@ describe("readIKState()", () => {
 
     const reader = new BinaryReader(buffer);
 
-    expect(readIKState(reader)).toEqual({
+    const result = readIKState(reader);
+    expect({
+      name: result.name,
+      enabled: result.enabled,
+    }).toEqual({
       name: "Center",
       enabled: false,
     });
@@ -400,6 +418,7 @@ describe("readIKState()", () => {
 describe("readModelDisplayKeyframe()", () => {
   it("Reads a model display keyframe", async () => {
     const data = await readFile("tests/fixtures/test.vmd");
+    const bytes = new Uint8Array(data);
     const reader = new BinaryReader(data);
 
     readVMDHeader(reader);
@@ -421,40 +440,41 @@ describe("readModelDisplayKeyframe()", () => {
 
     const modelDisplayCount = reader.readUint32();
     const keyframe = readModelDisplayKeyframe(reader);
+    const ikNameOffset =
+      50 +
+      4 +
+      boneCount * 111 +
+      4 +
+      morphCount * 23 +
+      4 +
+      cameraCount * 61 +
+      4 +
+      lightCount * 28 +
+      4 +
+      selfShadowCount * 9 +
+      4 +
+      9;
 
     expect(modelDisplayCount).toBe(5);
     expect(keyframe.frameNumber).toBe(0);
     expect(keyframe.visible).toBe(true);
     expect(keyframe.ikStates.length).toBe(7);
-    expect(keyframe.ikStates).toEqual([
-      {
-        enabled: true,
-        name: "ﾈｸﾀｲＩＫ",
-      },
-      {
-        enabled: true,
-        name: "左髪ＩＫ",
-      },
-      {
-        enabled: true,
-        name: "右髪ＩＫ",
-      },
-      {
-        enabled: true,
-        name: "左足ＩＫ",
-      },
-      {
-        enabled: true,
-        name: "右足ＩＫ",
-      },
-      {
-        enabled: true,
-        name: "左つま先ＩＫ",
-      },
-      {
-        enabled: true,
-        name: "右つま先ＩＫ",
-      },
+    expect(keyframe.ikStates[0].rawName).toEqual(
+      bytes.subarray(ikNameOffset, ikNameOffset + 20),
+    );
+    expect(
+      keyframe.ikStates.map(({ name, enabled }) => ({
+        name,
+        enabled,
+      })),
+    ).toEqual([
+      { enabled: true, name: "ﾈｸﾀｲＩＫ" },
+      { enabled: true, name: "左髪ＩＫ" },
+      { enabled: true, name: "右髪ＩＫ" },
+      { enabled: true, name: "左足ＩＫ" },
+      { enabled: true, name: "右足ＩＫ" },
+      { enabled: true, name: "左つま先ＩＫ" },
+      { enabled: true, name: "右つま先ＩＫ" },
     ]);
   });
 });
@@ -486,35 +506,19 @@ describe("readModelDisplayKeyframes()", () => {
 
     expect(keyframes[0].frameNumber).toBe(0);
     expect(keyframes[0].visible).toBe(true);
-    expect(keyframes[0].ikStates).toEqual([
-      {
-        enabled: true,
-        name: "ﾈｸﾀｲＩＫ",
-      },
-      {
-        enabled: true,
-        name: "左髪ＩＫ",
-      },
-      {
-        enabled: true,
-        name: "右髪ＩＫ",
-      },
-      {
-        enabled: true,
-        name: "左足ＩＫ",
-      },
-      {
-        enabled: true,
-        name: "右足ＩＫ",
-      },
-      {
-        enabled: true,
-        name: "左つま先ＩＫ",
-      },
-      {
-        enabled: true,
-        name: "右つま先ＩＫ",
-      },
+    expect(
+      keyframes[0].ikStates.map(({ name, enabled }) => ({
+        name,
+        enabled,
+      })),
+    ).toEqual([
+      { enabled: true, name: "ﾈｸﾀｲＩＫ" },
+      { enabled: true, name: "左髪ＩＫ" },
+      { enabled: true, name: "右髪ＩＫ" },
+      { enabled: true, name: "左足ＩＫ" },
+      { enabled: true, name: "右足ＩＫ" },
+      { enabled: true, name: "左つま先ＩＫ" },
+      { enabled: true, name: "右つま先ＩＫ" },
     ]);
   });
 });

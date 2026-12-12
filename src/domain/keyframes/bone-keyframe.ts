@@ -11,6 +11,7 @@ export type BoneInterpolation = {
 
 export type BoneKeyframe = {
   boneName: string;
+  rawBoneName: Uint8Array;
   frameNumber: number;
   position: Vector3;
   rotation: Quaternion;

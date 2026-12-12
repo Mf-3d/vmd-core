@@ -27,16 +27,25 @@ export function readVMDHeader(reader: BinaryReader): VMDHeader {
     throw new Error("Invalid VMD signature.");
   }
 
-  const modelName = reader.readString(20, "shift_jis");
+  const rawModelName = reader.readBytes(20);
+  const modelName = decodeShiftJIS(rawModelName);
 
   return {
     version: 2 as const,
+    rawModelName,
     modelName,
   };
 }
 
+export function decodeShiftJIS(bytes: Uint8Array): string {
+  const nullIndex = bytes.indexOf(0);
+  const stringBytes = nullIndex === -1 ? bytes : bytes.subarray(0, nullIndex);
+  return new TextDecoder("shift_jis").decode(stringBytes);
+}
+
 export function readBoneKeyframe(reader: BinaryReader): BoneKeyframe {
-  const boneName = reader.readString(15, "shift_jis");
+  const rawBoneName = reader.readBytes(15);
+  const boneName = decodeShiftJIS(rawBoneName);
   const frameNumber = reader.readUint32();
 
   const position = {
@@ -56,6 +65,7 @@ export function readBoneKeyframe(reader: BinaryReader): BoneKeyframe {
   const interpolation = readBoneInterpolation(rawInterpolation);
 
   return {
+    rawBoneName,
     boneName,
     frameNumber,
     position,
@@ -111,11 +121,13 @@ export function readBoneInterpolation(bytes: Uint8Array): BoneInterpolation {
 }
 
 export function readMorphKeyframe(reader: BinaryReader): MorphKeyframe {
-  const morphName = reader.readString(15, "shift_jis");
+  const rawMorphName = reader.readBytes(15);
+  const morphName = decodeShiftJIS(rawMorphName);
   const frameNumber = reader.readUint32();
   const weight = reader.readFloat32();
 
   return {
+    rawMorphName,
     morphName,
     frameNumber,
     weight,
@@ -298,10 +310,12 @@ export function readModelDisplayKeyframe(
 }
 
 export function readIKState(reader: BinaryReader): IKState {
-  const name = reader.readString(20, "shift_jis");
+  const rawName = reader.readBytes(20);
+  const name = decodeShiftJIS(rawName);
   const enabled = reader.readUint8() !== 0;
 
   return {
+    rawName,
     name,
     enabled,
   };
