@@ -4,8 +4,11 @@ import {
   writeBoneKeyframes,
   writeCameraKeyframe,
   writeCameraKeyframes,
+  writeIKState,
   writeLightKeyframe,
   writeLightKeyframes,
+  writeModelDisplayKeyframe,
+  writeModelDisplayKeyframes,
   writeMorphKeyframe,
   writeMorphKeyframes,
   writeSelfShadowKeyframe,
@@ -13,11 +16,16 @@ import {
   writeVMDHeader,
 } from "./vmd-writer.js";
 import { BinaryWriter } from "../binary/binary-writer.js";
-import { BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
-import { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
-import { CameraKeyframe } from "../../domain/keyframes/camera-keyframe.js";
-import { LightKeyframe } from "../../domain/keyframes/light-keyframe.js";
-import { SelfShadowKeyframe } from "../../domain/keyframes/selfshadow-keyframe.js";
+import type { BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
+import type { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
+import type { CameraKeyframe } from "../../domain/keyframes/camera-keyframe.js";
+import type { LightKeyframe } from "../../domain/keyframes/light-keyframe.js";
+import type { SelfShadowKeyframe } from "../../domain/keyframes/selfshadow-keyframe.js";
+import type {
+  IKState,
+  ModelDisplayKeyframe,
+} from "../../domain/keyframes/modeldisplay-keyframe.js";
+import { encodeShiftJIS } from "../encoding/shift-jis.js";
 
 describe("writeVMDHeader()", () => {
   it("writes a 50-byte VMD 2.0 header", () => {
@@ -914,5 +922,283 @@ describe("writeSelfShadowKeyframes()", () => {
 
     // Second keyframe
     expect(view.getUint32(13, true)).toBe(0);
+  });
+});
+
+describe("writeModelDisplayKeyframe()", () => {
+  it("Writes a model display keyframe without IK states", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: ModelDisplayKeyframe = {
+      frameNumber: 0,
+      visible: true,
+      ikStates: [],
+    };
+
+    writeModelDisplayKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    expect(bytes.length).toBe(9);
+    expect(view.getUint32(0, true)).toBe(0);
+    expect(view.getUint8(4)).toBe(1);
+    expect(view.getUint32(5, true)).toBe(0);
+  });
+
+  it("Writes a model display keyframe with 7 IK states", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: ModelDisplayKeyframe = {
+      frameNumber: 0,
+      visible: true,
+      ikStates: [
+        {
+          enabled: true,
+          rawName: new Uint8Array(),
+          name: "ﾈｸﾀｲＩＫ",
+          originalName: "",
+        },
+        {
+          enabled: false,
+          rawName: new Uint8Array(),
+          name: "左髪ＩＫ",
+          originalName: "",
+        },
+        {
+          enabled: true,
+          rawName: new Uint8Array(),
+          name: "右髪ＩＫ",
+          originalName: "",
+        },
+        {
+          enabled: false,
+          rawName: new Uint8Array(),
+          name: "左足ＩＫ",
+          originalName: "",
+        },
+        {
+          enabled: true,
+          rawName: new Uint8Array(),
+          name: "右足ＩＫ",
+          originalName: "",
+        },
+        {
+          enabled: false,
+          rawName: new Uint8Array(),
+          name: "左つま先ＩＫ",
+          originalName: "",
+        },
+        {
+          enabled: true,
+          rawName: new Uint8Array(),
+          name: "右つま先ＩＫ",
+          originalName: "",
+        },
+      ],
+    };
+
+    writeModelDisplayKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    // First IK state
+    expect(view.getUint8(29)).toBe(1);
+
+    // Second IK state
+    expect(view.getUint8(50)).toBe(0);
+
+    expect(bytes.length).toBe(9 + 21 * keyframe.ikStates.length);
+    expect(view.getUint32(5, true)).toBe(keyframe.ikStates.length);
+  });
+
+  it("Writes visibility as 0 when hidden", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: ModelDisplayKeyframe = {
+      frameNumber: 0,
+      visible: false,
+      ikStates: [],
+    };
+
+    writeModelDisplayKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes[4]).toBe(0);
+  });
+});
+
+describe("writeIKState()", () => {
+  it("Writes an IK state as 21 bytes", () => {
+    const writer = new BinaryWriter();
+
+    const ikState: IKState = {
+      name: "左足ＩＫ",
+      rawName: new Uint8Array(),
+      originalName: "",
+      enabled: true,
+    };
+
+    writeIKState(ikState, writer);
+
+    expect(writer.getBytes().length).toBe(21);
+  });
+
+  it("Writes enabled state as 1", () => {
+    const writer = new BinaryWriter();
+
+    const ikState: IKState = {
+      name: "左足ＩＫ",
+      rawName: new Uint8Array(),
+      originalName: "",
+      enabled: true,
+    };
+
+    writeIKState(ikState, writer);
+
+    expect(writer.getBytes()[20]).toBe(1);
+  });
+
+  it("Writes disabled state as 1", () => {
+    const writer = new BinaryWriter();
+
+    const ikState: IKState = {
+      name: "左足ＩＫ",
+      rawName: new Uint8Array(),
+      originalName: "",
+      enabled: false,
+    };
+
+    writeIKState(ikState, writer);
+
+    expect(writer.getBytes()[20]).toBe(0);
+  });
+
+  it("Preserves original IK name bytes", () => {
+    const writer = new BinaryWriter();
+
+    const rawName = new Uint8Array(20);
+    rawName.set([0x8d, 0xb6, 0x91, 0xab]);
+
+    const ikState: IKState = {
+      name: "左足ＩＫ",
+      rawName,
+      originalName: "左足ＩＫ",
+      enabled: true,
+    };
+
+    writeIKState(ikState, writer);
+
+    expect(writer.getBytes().slice(0, 20)).toEqual(rawName);
+  });
+
+  it("Encodes modified IK name as Shift_JIS", () => {
+    const writer = new BinaryWriter();
+
+    const ikState: IKState = {
+      name: "初音ミク",
+      rawName: new Uint8Array(20),
+      originalName: "別の名前",
+      enabled: true,
+    };
+
+    writeIKState(ikState, writer);
+
+    const expected = encodeShiftJIS("初音ミク");
+    const bytes = writer.getBytes();
+
+    expect(bytes.slice(0, expected.length)).toEqual(expected);
+  });
+
+  it("Throws RangeError when IK name exceeds 20 bytes", () => {
+    const writer = new BinaryWriter();
+
+    const ikState: IKState = {
+      name: "あ".repeat(11),
+      rawName: new Uint8Array(20),
+      originalName: "",
+      enabled: true,
+    };
+
+    expect(() => writeIKState(ikState, writer)).toThrow(RangeError);
+  });
+});
+
+describe("writeModelDisplayKeyframe()", () => {
+  it("Writes an empty keyframe array", () => {
+    const writer = new BinaryWriter();
+
+    const keyframes: ModelDisplayKeyframe[] = [];
+
+    writeModelDisplayKeyframes(keyframes, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes.length).toBe(4);
+  });
+
+  it("Writes a single model display keyframe", () => {
+    const writer = new BinaryWriter();
+
+    const keyframes: ModelDisplayKeyframe[] = [
+      {
+        frameNumber: 0,
+        visible: true,
+        ikStates: [],
+      },
+    ];
+
+    writeModelDisplayKeyframes(keyframes, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes.length).toBe(4 + 9 * keyframes.length);
+  });
+
+  it("Writes multiple model display keyframes", () => {
+    const writer = new BinaryWriter();
+
+    const keyframes: ModelDisplayKeyframe[] = [
+      {
+        frameNumber: 30,
+        visible: true,
+        ikStates: [
+          {
+            enabled: false,
+            rawName: new Uint8Array(),
+            name: "左足ＩＫ",
+            originalName: "",
+          },
+          {
+            enabled: true,
+            rawName: new Uint8Array(),
+            name: "右足ＩＫ",
+            originalName: "",
+          },
+        ],
+      },
+      {
+        frameNumber: 0,
+        visible: true,
+        ikStates: [],
+      },
+    ];
+
+    writeModelDisplayKeyframes(keyframes, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    expect(view.getUint32(0, true)).toBe(2);
+
+    // First keyframe
+    expect(view.getUint32(4, true)).toBe(30);
+    expect(view.getUint32(9, true)).toBe(2);
+
+    // Second keyframe
+    expect(view.getUint32(55, true)).toBe(0);
+    expect(view.getUint32(60, true)).toBe(0);
   });
 });

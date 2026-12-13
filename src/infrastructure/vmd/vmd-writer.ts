@@ -1,9 +1,13 @@
 import { BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
 import { CameraKeyframe } from "../../domain/keyframes/camera-keyframe.js";
 import { LightKeyframe } from "../../domain/keyframes/light-keyframe.js";
+import {
+  IKState,
+  ModelDisplayKeyframe,
+} from "../../domain/keyframes/modeldisplay-keyframe.js";
 import { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
 import { SelfShadowKeyframe } from "../../domain/keyframes/selfshadow-keyframe.js";
-import { VMDHeader } from "../../domain/vmd.js";
+import { VMD, VMDHeader } from "../../domain/vmd.js";
 import { BinaryWriter } from "../binary/binary-writer.js";
 import { encodeShiftJIS } from "../encoding/shift-jis.js";
 
@@ -187,3 +191,49 @@ export function writeSelfShadowKeyframes(
     writeSelfShadowKeyframe(keyframe, writer);
   }
 }
+
+export function writeModelDisplayKeyframe(
+  keyframe: ModelDisplayKeyframe,
+  writer: BinaryWriter,
+): void {
+  writer.writeUint32(keyframe.frameNumber);
+
+  writer.writeUint8(keyframe.visible ? 1 : 0);
+
+  writer.writeUint32(keyframe.ikStates.length);
+
+  for (const ikState of keyframe.ikStates) {
+    writeIKState(ikState, writer);
+  }
+}
+
+export function writeIKState(ikState: IKState, writer: BinaryWriter): void {
+  const ikName =
+    ikState.name === ikState.originalName
+      ? ikState.rawName
+      : encodeShiftJIS(ikState.name);
+
+  if (ikName.length > 20) {
+    throw new RangeError("IK state name exceeds 20 bytes.");
+  }
+
+  writer.writeBytes(ikName);
+
+  if (ikName.length < 20) {
+    writer.writeBytes(new Uint8Array(20 - ikName.length));
+  }
+
+  writer.writeUint8(ikState.enabled ? 1 : 0);
+}
+
+export function writeModelDisplayKeyframes(
+  keyframes: ModelDisplayKeyframe[],
+  writer: BinaryWriter,
+): void {
+  writer.writeUint32(keyframes.length);
+
+  for (const keyframe of keyframes) {
+    writeModelDisplayKeyframe(keyframe, writer);
+  }
+}
+
