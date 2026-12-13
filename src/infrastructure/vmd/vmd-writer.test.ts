@@ -37,7 +37,7 @@ describe("writeVMDHeader()", () => {
 });
 
 describe("writeBoneKeyframe()", () => {
-  it("Writes a bone keyframe", () => {
+  it("Writes a bone keyframe as 111 bytes", () => {
     const writer = new BinaryWriter();
 
     const keyframe: BoneKeyframe = {
@@ -61,19 +61,6 @@ describe("writeBoneKeyframe()", () => {
     const bytes = writer.getBytes();
 
     expect(bytes.length).toBe(111);
-
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-
-    expect(view.getUint32(15, true)).toBe(30);
-
-    expect(view.getFloat32(19, true)).toBe(1);
-    expect(view.getFloat32(23, true)).toBe(2);
-    expect(view.getFloat32(27, true)).toBe(3);
-
-    expect(view.getFloat32(31, true)).toBe(0);
-    expect(view.getFloat32(35, true)).toBe(0);
-    expect(view.getFloat32(39, true)).toBe(0);
-    expect(view.getFloat32(43, true)).toBe(1);
   });
 
   it("Encodes a modified bone name using Shift_JIS", () => {
@@ -102,18 +89,19 @@ describe("writeBoneKeyframe()", () => {
     );
   });
 
-  it("Preserves the raw interpolation data", () => {
+  it("preserves raw interpolation bytes", () => {
+    const writer = new BinaryWriter();
+
     const rawInterpolation = new Uint8Array(
       Array.from({ length: 64 }, (_, i) => i),
     );
 
-    const keyframe = {
-      // 既存のテストデータ
+    const keyframe: BoneKeyframe = {
       boneName: "センター",
       originalBoneName: "センター",
       rawBoneName: new Uint8Array(15),
       frameNumber: 30,
-      position: { x: 1, y: 2, z: 3 },
+      position: { x: 0, y: 0, z: 0 },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
       interpolation: {
         x: { x1: 20, y1: 20, x2: 107, y2: 107 },
@@ -124,10 +112,50 @@ describe("writeBoneKeyframe()", () => {
       rawInterpolation,
     };
 
-    const writer = new BinaryWriter();
     writeBoneKeyframe(keyframe, writer);
 
-    expect(writer.getBytes().slice(47, 111)).toEqual(rawInterpolation);
+    const bytes = writer.getBytes();
+
+    expect(bytes.slice(47, 111)).toEqual(rawInterpolation);
+  });
+
+  it("Writes frame number, position, and rotation correctly", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: BoneKeyframe = {
+      boneName: "センター",
+      originalBoneName: "センター",
+      rawBoneName: new Uint8Array(15),
+      frameNumber: 30,
+      position: { x: 1.5, y: -2.5, z: 3.5 },
+      rotation: { x: 0.1, y: 0.2, z: 0.3, w: 1 },
+      interpolation: {
+        x: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        y: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        z: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        rotation: { x1: 20, y1: 20, x2: 107, y2: 107 },
+      },
+      rawInterpolation: new Uint8Array(64),
+    };
+
+    writeBoneKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    // Frame number (offset 15)
+    expect(view.getUint32(15, true)).toBe(30);
+
+    // Position (offset 19)
+    expect(view.getFloat32(19, true)).toBe(1.5);
+    expect(view.getFloat32(23, true)).toBe(-2.5);
+    expect(view.getFloat32(27, true)).toBe(3.5);
+
+    // Rotation (offset 31)
+    expect(view.getFloat32(31, true)).toBeCloseTo(0.1);
+    expect(view.getFloat32(35, true)).toBeCloseTo(0.2);
+    expect(view.getFloat32(39, true)).toBeCloseTo(0.3);
+    expect(view.getFloat32(43, true)).toBe(1);
   });
 });
 
