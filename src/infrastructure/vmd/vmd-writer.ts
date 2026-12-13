@@ -105,3 +105,35 @@ export function writeMorphKeyframes(
   }
 }
 
+export function writeCameraKeyframe(
+  keyframe: CameraKeyframe,
+  writer: BinaryWriter,
+): void {
+  writer.writeUint32(keyframe.frameNumber);
+  writer.writeFloat32(keyframe.distance);
+
+  writer.writeFloat32(keyframe.position.x);
+  writer.writeFloat32(keyframe.position.y);
+  writer.writeFloat32(keyframe.position.z);
+
+  writer.writeFloat32(keyframe.rotation.x);
+  writer.writeFloat32(keyframe.rotation.y);
+  writer.writeFloat32(keyframe.rotation.z);
+
+  writer.writeBytes(keyframe.rawInterpolation);
+
+  writer.writeUint32(keyframe.viewAngle);
+
+  writer.writeUint8(keyframe.perspective ? 0 : 1);
+}
+
+export function writeCameraKeyframes(
+  keyframes: CameraKeyframe[],
+  writer: BinaryWriter,
+): void {
+  writer.writeUint32(keyframes.length);
+
+  for (const keyframe of keyframes) {
+    writeCameraKeyframe(keyframe, writer);
+  }
+}

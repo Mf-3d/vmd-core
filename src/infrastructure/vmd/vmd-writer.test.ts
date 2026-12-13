@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   writeBoneKeyframe,
   writeBoneKeyframes,
+  writeCameraKeyframe,
+  writeCameraKeyframes,
   writeMorphKeyframe,
   writeMorphKeyframes,
   writeVMDHeader,
@@ -9,6 +11,7 @@ import {
 import { BinaryWriter } from "../binary/binary-writer.js";
 import { BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
 import { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
+import { CameraKeyframe } from "../../domain/keyframes/camera-keyframe.js";
 
 describe("writeVMDHeader()", () => {
   it("writes a 50-byte VMD 2.0 header", () => {
@@ -387,3 +390,275 @@ describe("writeMorphKeyframe()", () => {
   });
 });
 
+describe("writeCameraKeyframe()", () => {
+  it("Writes a camera keyframe as 61 bytes", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: CameraKeyframe = {
+      frameNumber: 0,
+      distance: -45.0,
+      position: { x: 0, y: 10, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      interpolation: {
+        x: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        y: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        z: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        rotation: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        distance: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        viewAngle: { x1: 20, y1: 20, x2: 107, y2: 107 },
+      },
+      rawInterpolation: new Uint8Array(24),
+      viewAngle: 30,
+      perspective: true,
+    };
+
+    writeCameraKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes.length).toBe(61);
+  });
+
+  it("Writes frame number, distance, position, and rotation correctly", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: CameraKeyframe = {
+      frameNumber: 0,
+      distance: -45.0,
+      position: { x: 0, y: 10, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      interpolation: {
+        x: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        y: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        z: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        rotation: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        distance: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        viewAngle: { x1: 20, y1: 20, x2: 107, y2: 107 },
+      },
+      rawInterpolation: new Uint8Array(24),
+      viewAngle: 30,
+      perspective: true,
+    };
+
+    writeCameraKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    expect(view.getUint32(0, true)).toBe(keyframe.frameNumber);
+    expect(view.getFloat32(4, true)).toBe(keyframe.distance);
+
+    expect(view.getFloat32(8, true)).toBe(keyframe.position.x);
+    expect(view.getFloat32(12, true)).toBe(keyframe.position.y);
+    expect(view.getFloat32(16, true)).toBe(keyframe.position.z);
+
+    expect(view.getFloat32(20, true)).toBe(keyframe.rotation.x);
+    expect(view.getFloat32(24, true)).toBe(keyframe.rotation.y);
+    expect(view.getFloat32(28, true)).toBe(keyframe.rotation.z);
+  });
+
+  it("Preserves raw interpolation bytes", () => {
+    const writer = new BinaryWriter();
+
+    const rawInterpolation = new Uint8Array(
+      Array.from({ length: 24 }, (_, i) => i),
+    );
+
+    const keyframe: CameraKeyframe = {
+      frameNumber: 0,
+      distance: -45.0,
+      position: { x: 0, y: 10, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      interpolation: {
+        x: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        y: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        z: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        rotation: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        distance: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        viewAngle: { x1: 20, y1: 20, x2: 107, y2: 107 },
+      },
+      rawInterpolation,
+      viewAngle: 30,
+      perspective: true,
+    };
+
+    writeCameraKeyframe(keyframe, writer);
+
+    expect(writer.getBytes().slice(32, 56)).toEqual(rawInterpolation);
+  });
+
+  it("Writes view angle correctly", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: CameraKeyframe = {
+      frameNumber: 0,
+      distance: -45.0,
+      position: { x: 0, y: 10, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      interpolation: {
+        x: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        y: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        z: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        rotation: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        distance: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        viewAngle: { x1: 20, y1: 20, x2: 107, y2: 107 },
+      },
+      rawInterpolation: new Uint8Array(24),
+      viewAngle: 30,
+      perspective: true,
+    };
+
+    writeCameraKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    expect(view.getUint32(56, true)).toBe(keyframe.viewAngle);
+  });
+
+  it("Writes perspective as 0 when enabled", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: CameraKeyframe = {
+      frameNumber: 0,
+      distance: -45.0,
+      position: { x: 0, y: 10, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      interpolation: {
+        x: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        y: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        z: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        rotation: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        distance: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        viewAngle: { x1: 20, y1: 20, x2: 107, y2: 107 },
+      },
+      rawInterpolation: new Uint8Array(24),
+      viewAngle: 30,
+      perspective: true,
+    };
+
+    writeCameraKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    expect(view.getUint8(60)).toBe(0);
+  });
+
+  it("Writes perspective as 1 when disabled", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: CameraKeyframe = {
+      frameNumber: 0,
+      distance: -45.0,
+      position: { x: 0, y: 10, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      interpolation: {
+        x: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        y: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        z: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        rotation: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        distance: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        viewAngle: { x1: 20, y1: 20, x2: 107, y2: 107 },
+      },
+      rawInterpolation: new Uint8Array(24),
+      viewAngle: 30,
+      perspective: false,
+    };
+
+    writeCameraKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    expect(view.getUint8(60)).toBe(1);
+  });
+});
+
+describe("writeCameraKeyframes()", () => {
+  it("Writes an empty keyframe array", () => {
+    const writer = new BinaryWriter();
+
+    writeCameraKeyframes([], writer);
+
+    expect(writer.getBytes().length).toBe(4);
+  });
+
+  it("Writes a single camera keyframe", () => {
+    const writer = new BinaryWriter();
+
+    const keyframes: CameraKeyframe[] = [
+      {
+        frameNumber: 0,
+        distance: -45.0,
+        position: { x: 0, y: 10, z: 0 },
+        rotation: { x: 0, y: 0, z: 0 },
+        interpolation: {
+          x: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          y: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          z: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          rotation: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          distance: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          viewAngle: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        },
+        rawInterpolation: new Uint8Array(24),
+        viewAngle: 30,
+        perspective: true,
+      },
+    ];
+    writeCameraKeyframes(keyframes, writer);
+
+    expect(writer.getBytes().length).toBe(4 + 61 * keyframes.length);
+  });
+
+  it("Writes multiple camera keyframes in the original order", () => {
+    const writer = new BinaryWriter();
+
+    const keyframes: CameraKeyframe[] = [
+      {
+        frameNumber: 30,
+        distance: -45.0,
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 90, z: 0 },
+        interpolation: {
+          x: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          y: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          z: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          rotation: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          distance: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          viewAngle: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        },
+        rawInterpolation: new Uint8Array(24),
+        viewAngle: 30,
+        perspective: true,
+      },
+      {
+        frameNumber: 0,
+        distance: -45.0,
+        position: { x: 0, y: 10, z: 0 },
+        rotation: { x: 0, y: 0, z: 0 },
+        interpolation: {
+          x: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          y: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          z: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          rotation: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          distance: { x1: 20, y1: 20, x2: 107, y2: 107 },
+          viewAngle: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        },
+        rawInterpolation: new Uint8Array(24),
+        viewAngle: 30,
+        perspective: true,
+      },
+    ];
+    writeCameraKeyframes(keyframes, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes.length).toBe(4 + 61 * keyframes.length);
+
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    expect(view.getUint32(0, true)).toBe(keyframes.length);
+    expect(view.getUint32(4, true)).toBe(30);
+    expect(view.getUint32(65, true)).toBe(0);
+  });
+});
