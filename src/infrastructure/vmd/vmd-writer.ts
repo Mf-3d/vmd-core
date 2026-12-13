@@ -2,6 +2,7 @@ import { BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
 import { CameraKeyframe } from "../../domain/keyframes/camera-keyframe.js";
 import { LightKeyframe } from "../../domain/keyframes/light-keyframe.js";
 import { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
+import { SelfShadowKeyframe } from "../../domain/keyframes/selfshadow-keyframe.js";
 import { VMDHeader } from "../../domain/vmd.js";
 import { BinaryWriter } from "../binary/binary-writer.js";
 import { encodeShiftJIS } from "../encoding/shift-jis.js";
@@ -162,5 +163,27 @@ export function writeLightKeyframes(
 
   for (const keyframe of keyframes) {
     writeLightKeyframe(keyframe, writer);
+  }
+}
+
+export function writeSelfShadowKeyframe(
+  keyframe: SelfShadowKeyframe,
+  writer: BinaryWriter,
+): void {
+  writer.writeUint32(keyframe.frameNumber);
+
+  writer.writeUint8(keyframe.mode);
+
+  writer.writeFloat32(keyframe.distance);
+}
+
+export function writeSelfShadowKeyframes(
+  keyframes: SelfShadowKeyframe[],
+  writer: BinaryWriter,
+): void {
+  writer.writeUint32(keyframes.length);
+
+  for (const keyframe of keyframes) {
+    writeSelfShadowKeyframe(keyframe, writer);
   }
 }

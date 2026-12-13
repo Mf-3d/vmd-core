@@ -8,6 +8,8 @@ import {
   writeLightKeyframes,
   writeMorphKeyframe,
   writeMorphKeyframes,
+  writeSelfShadowKeyframe,
+  writeSelfShadowKeyframes,
   writeVMDHeader,
 } from "./vmd-writer.js";
 import { BinaryWriter } from "../binary/binary-writer.js";
@@ -15,6 +17,7 @@ import { BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
 import { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
 import { CameraKeyframe } from "../../domain/keyframes/camera-keyframe.js";
 import { LightKeyframe } from "../../domain/keyframes/light-keyframe.js";
+import { SelfShadowKeyframe } from "../../domain/keyframes/selfshadow-keyframe.js";
 
 describe("writeVMDHeader()", () => {
   it("writes a 50-byte VMD 2.0 header", () => {
@@ -809,5 +812,107 @@ describe("writeLightKeyframes()", () => {
 
     // Second keyframe
     expect(view.getUint32(32, true)).toBe(0);
+  });
+});
+
+describe("writeSelfShadowKeyframe()", () => {
+  it("Writes a self shadow keyframe as 9 bytes", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: SelfShadowKeyframe = {
+      frameNumber: 0,
+      mode: 0,
+      distance: 1,
+    };
+
+    writeSelfShadowKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes.length).toBe(9);
+  });
+
+  it("Writes frame number, mode and distance correctly", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: SelfShadowKeyframe = {
+      frameNumber: 0,
+      mode: 0,
+      distance: 1,
+    };
+
+    writeSelfShadowKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    expect(view.getUint32(0, true)).toBe(keyframe.frameNumber);
+
+    expect(view.getUint8(4)).toBe(keyframe.mode);
+
+    expect(view.getFloat32(5, true)).toBe(keyframe.distance);
+  });
+});
+
+describe("writeSelfShadowKeyframes()", () => {
+  it("Writes an empty keyframe array", () => {
+    const writer = new BinaryWriter();
+
+    const keyframes: SelfShadowKeyframe[] = [];
+
+    writeSelfShadowKeyframes(keyframes, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes.length).toBe(4);
+  });
+
+  it("Writes a single self shadow keyframe", () => {
+    const writer = new BinaryWriter();
+
+    const keyframes: SelfShadowKeyframe[] = [
+      {
+        frameNumber: 0,
+        mode: 0,
+        distance: 1,
+      },
+    ];
+
+    writeSelfShadowKeyframes(keyframes, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes.length).toBe(4 + 9 * keyframes.length);
+  });
+
+  it("Writes multiple self shadow keyframes in the original order", () => {
+    const writer = new BinaryWriter();
+
+    const keyframes: SelfShadowKeyframe[] = [
+      {
+        frameNumber: 30,
+        mode: 1,
+        distance: 1,
+      },
+      {
+        frameNumber: 0,
+        mode: 0,
+        distance: 1,
+      },
+    ];
+
+    writeSelfShadowKeyframes(keyframes, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    // Keyframe count
+    expect(view.getUint32(0, true)).toBe(keyframes.length);
+
+    // First keyframe
+    expect(view.getUint32(4, true)).toBe(30);
+
+    // Second keyframe
+    expect(view.getUint32(13, true)).toBe(0);
   });
 });
