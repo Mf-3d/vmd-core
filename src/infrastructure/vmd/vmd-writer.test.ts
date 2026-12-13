@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   writeBoneKeyframe,
   writeBoneKeyframes,
+  writeMorphKeyframe,
+  writeMorphKeyframes,
   writeVMDHeader,
 } from "./vmd-writer.js";
 import { BinaryWriter } from "../binary/binary-writer.js";
 import { BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
+import { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
 
 describe("writeVMDHeader()", () => {
   it("writes a 50-byte VMD 2.0 header", () => {
@@ -206,3 +209,181 @@ describe("writeBoneKeyframes()", () => {
     expect(view.getUint32(0, true)).toBe(2);
   });
 });
+
+describe("writeMorphKeyframe()", () => {
+  it("Writes a morph keyframe as 23 bytes", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: MorphKeyframe = {
+      morphName: "base",
+      originalMorphName: "base",
+      rawMorphName: new Uint8Array(15),
+      frameNumber: 30,
+      weight: 0.1,
+    };
+
+    writeMorphKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes.length).toBe(23);
+  });
+
+  it("Writes frame number and weight correctly", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: MorphKeyframe = {
+      morphName: "base",
+      originalMorphName: "base",
+      rawMorphName: new Uint8Array(15),
+      frameNumber: 30,
+      weight: 0.1,
+    };
+
+    writeMorphKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer);
+
+    expect(view.getUint32(15, true)).toBe(30);
+    expect(view.getFloat32(19, true)).toBeCloseTo(0.1);
+  });
+
+  it("Preserves the original morph name bytes", () => {
+    const writer = new BinaryWriter();
+
+    const rawMorphName = new Uint8Array([
+      0x62,
+      0x61,
+      0x73,
+      0x65,
+      ...new Uint8Array(11),
+    ]);
+
+    const keyframe: MorphKeyframe = {
+      morphName: "base",
+      originalMorphName: "base",
+      rawMorphName,
+      frameNumber: 30,
+      weight: 0.1,
+    };
+
+    writeMorphKeyframe(keyframe, writer);
+
+    expect(writer.getBytes().slice(0, 15)).toEqual(rawMorphName);
+  });
+
+  it("Encodes a modified morph name using Shift_JIS", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: MorphKeyframe = {
+      morphName: "初音ミク",
+      originalMorphName: "base",
+      rawMorphName: new Uint8Array(15),
+      frameNumber: 30,
+      weight: 0.1,
+    };
+
+    writeMorphKeyframe(keyframe, writer);
+
+    expect(writer.getBytes().slice(0, 15)).toEqual(
+      new Uint8Array([
+        0x8f,
+        0x89,
+        0x89,
+        0xb9,
+        0x83,
+        0x7e,
+        0x83,
+        0x4e,
+        ...new Uint8Array(7),
+      ]),
+    );
+  });
+
+  it("Throws when the morph name exceeds 15 bytes", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: MorphKeyframe = {
+      morphName: "初音ミク初音ミク",
+      originalMorphName: "",
+      rawMorphName: new Uint8Array(15),
+      frameNumber: 30,
+      weight: 0.1,
+    };
+
+    expect(() => writeMorphKeyframe(keyframe, writer)).toThrow(RangeError);
+  });
+});
+
+describe("writeMorphKeyframe()", () => {
+  it("Writes an empty keyframe array", () => {
+    const writer = new BinaryWriter();
+
+    const keyframes: MorphKeyframe[] = [];
+
+    writeMorphKeyframes(keyframes, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes.length).toBe(4);
+  });
+
+  it("Writes a single morph keyframe", () => {
+    const writer = new BinaryWriter();
+
+    const keyframes: MorphKeyframe[] = [
+      {
+        originalMorphName: "base",
+        morphName: "base",
+        rawMorphName: new Uint8Array(15),
+        frameNumber: 0,
+        weight: 0.1,
+      },
+    ];
+
+    writeMorphKeyframes(keyframes, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes.length).toBe(4 + 23 * keyframes.length);
+  });
+
+  it("Writes multiple morph keyframes in the original order", () => {
+    const writer = new BinaryWriter();
+
+    const keyframes: MorphKeyframe[] = [
+      {
+        originalMorphName: "base",
+        morphName: "base",
+        rawMorphName: new Uint8Array(15),
+        frameNumber: 30,
+        weight: 1.0,
+      },
+      {
+        originalMorphName: "base",
+        morphName: "base",
+        rawMorphName: new Uint8Array(15),
+        frameNumber: 0,
+        weight: 0.1,
+      },
+    ];
+
+    writeMorphKeyframes(keyframes, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer);
+
+    // Keyframe count
+    expect(view.getUint32(0, true)).toBe(keyframes.length);
+
+    // First keyframe
+    expect(view.getUint32(19, true)).toBe(30);
+    expect(view.getFloat32(23, true)).toBeCloseTo(1);
+
+    // Second keyframe
+    expect(view.getUint32(42, true)).toBe(0);
+    expect(view.getFloat32(46, true)).toBeCloseTo(0.1);
+  });
+});
+

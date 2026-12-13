@@ -1,12 +1,11 @@
 import { BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
+import { CameraKeyframe } from "../../domain/keyframes/camera-keyframe.js";
+import { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
 import { VMDHeader } from "../../domain/vmd.js";
 import { BinaryWriter } from "../binary/binary-writer.js";
 import { encodeShiftJIS } from "../encoding/shift-jis.js";
 
-export function writeVMDHeader(
-  header: VMDHeader,
-  writer: BinaryWriter,
-): void {
+export function writeVMDHeader(header: VMDHeader, writer: BinaryWriter): void {
   // VMD 2.0 signature
   writer.writeString("Vocaloid Motion Data 0002", 30);
 
@@ -70,3 +69,39 @@ export function writeBoneKeyframes(
     writeBoneKeyframe(keyframe, writer);
   }
 }
+
+export function writeMorphKeyframe(
+  keyframe: MorphKeyframe,
+  writer: BinaryWriter,
+): void {
+  const morphName =
+    keyframe.morphName === keyframe.originalMorphName
+      ? keyframe.rawMorphName
+      : encodeShiftJIS(keyframe.morphName);
+
+  if (morphName.length > 15) {
+    throw new RangeError("Morph name exceeds 15 bytes.");
+  }
+
+  writer.writeBytes(morphName);
+
+  if (morphName.length < 15) {
+    writer.writeBytes(new Uint8Array(15 - morphName.length));
+  }
+
+  writer.writeUint32(keyframe.frameNumber);
+
+  writer.writeFloat32(keyframe.weight);
+}
+
+export function writeMorphKeyframes(
+  keyframes: MorphKeyframe[],
+  writer: BinaryWriter,
+): void {
+  writer.writeUint32(keyframes.length);
+
+  for (const keyframe of keyframes) {
+    writeMorphKeyframe(keyframe, writer);
+  }
+}
+
