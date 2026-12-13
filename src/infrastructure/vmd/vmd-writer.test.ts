@@ -319,7 +319,7 @@ describe("writeMorphKeyframe()", () => {
   });
 });
 
-describe("writeMorphKeyframe()", () => {
+describe("writeMorphKeyframes()", () => {
   it("Writes an empty keyframe array", () => {
     const writer = new BinaryWriter();
 
