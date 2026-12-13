@@ -1,0 +1,72 @@
+import { BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
+import { VMDHeader } from "../../domain/vmd.js";
+import { BinaryWriter } from "../binary/binary-writer.js";
+import { encodeShiftJIS } from "../encoding/shift-jis.js";
+
+export function writeVMDHeader(
+  header: VMDHeader,
+  writer: BinaryWriter,
+): void {
+  // VMD 2.0 signature
+  writer.writeString("Vocaloid Motion Data 0002", 30);
+
+  const modelName =
+    header.modelName === header.originalModelName
+      ? header.rawModelName
+      : encodeShiftJIS(header.modelName);
+
+  if (modelName.length > 20) {
+    throw new RangeError("Model name exceeds 20 bytes.");
+  }
+
+  writer.writeBytes(modelName);
+
+  if (modelName.length < 20) {
+    writer.writeBytes(new Uint8Array(20 - modelName.length));
+  }
+}
+
+export function writeBoneKeyframe(
+  keyframe: BoneKeyframe,
+  writer: BinaryWriter,
+): void {
+  const boneName =
+    keyframe.boneName === keyframe.originalBoneName
+      ? keyframe.rawBoneName
+      : encodeShiftJIS(keyframe.boneName);
+
+  if (boneName.length > 15) {
+    throw new RangeError("Bone name exceeds 15 bytes.");
+  }
+
+  writer.writeBytes(boneName);
+
+  if (boneName.length < 15) {
+    writer.writeBytes(new Uint8Array(15 - boneName.length));
+  }
+
+  writer.writeUint32(keyframe.frameNumber);
+
+  writer.writeFloat32(keyframe.position.x);
+  writer.writeFloat32(keyframe.position.y);
+  writer.writeFloat32(keyframe.position.z);
+
+  writer.writeFloat32(keyframe.rotation.x);
+  writer.writeFloat32(keyframe.rotation.y);
+  writer.writeFloat32(keyframe.rotation.z);
+  writer.writeFloat32(keyframe.rotation.w);
+
+  // TODO: 変換作業を挟む
+  writer.writeBytes(keyframe.rawInterpolation);
+}
+
+export function writeBoneKeyframes(
+  keyframes: BoneKeyframe[],
+  writer: BinaryWriter,
+): void {
+  writer.writeUint32(keyframes.length);
+
+  for (const keyframe of keyframes) {
+    writeBoneKeyframe(keyframe, writer);
+  }
+}
