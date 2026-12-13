@@ -31,7 +31,10 @@ import type {
   CameraKeyframe,
 } from "../../domain/keyframes/camera-keyframe.js";
 import type { LightKeyframe } from "../../domain/keyframes/light-keyframe.js";
-import type { SelfShadowKeyframe } from "../../domain/keyframes/selfshadow-keyframe.js";
+import type {
+  SelfShadowKeyframe,
+  SelfShadowMode,
+} from "../../domain/keyframes/selfshadow-keyframe.js";
 import type {
   IKState,
   ModelDisplayKeyframe,
@@ -1256,6 +1259,18 @@ describe("writeLightKeyframe()", () => {
     expect(view.getFloat32(20, true)).toBe(keyframe.direction.y);
     expect(view.getFloat32(24, true)).toBe(keyframe.direction.z);
   });
+
+  it("Throws RangeError for invalid frame number", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: LightKeyframe = {
+      frameNumber: -1,
+      color: { x: 1, y: 0, z: 1 },
+      direction: { x: 3, y: 2, z: 3 },
+    };
+
+    expect(() => writeLightKeyframe(keyframe, writer)).toThrow(RangeError);
+  });
 });
 
 describe("writeLightKeyframes()", () => {
@@ -1381,6 +1396,18 @@ describe("writeSelfShadowKeyframe()", () => {
     expect(view.getUint8(4)).toBe(keyframe.mode);
 
     expect(view.getFloat32(5, true)).toBe(keyframe.distance);
+  });
+
+  it("Throws RangeError for invalid mode", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: SelfShadowKeyframe = {
+      frameNumber: 0,
+      mode: 256 as SelfShadowMode,
+      distance: 1,
+    };
+
+    expect(() => writeSelfShadowKeyframe(keyframe, writer)).toThrow(RangeError);
   });
 });
 
@@ -1583,7 +1610,7 @@ describe("writeIKState()", () => {
     expect(writer.getBytes()[20]).toBe(1);
   });
 
-  it("Writes disabled state as 1", () => {
+  it("Writes disabled state as 0", () => {
     const writer = new BinaryWriter();
 
     const ikState: IKState = {
@@ -1646,9 +1673,66 @@ describe("writeIKState()", () => {
 
     expect(() => writeIKState(ikState, writer)).toThrow(RangeError);
   });
+
+  it("Writes modified IK name into 20 bytes", () => {
+    const writer = new BinaryWriter();
+
+    const ikState: IKState = {
+      name: "初音ミク",
+      rawName: new Uint8Array(20),
+      originalName: "別の名前",
+      enabled: true,
+    };
+
+    writeIKState(ikState, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes.length).toBe(21);
+    const expected = new Uint8Array(20);
+    expected.set(encodeShiftJIS("初音ミク"));
+
+    expect(bytes.slice(0, 20)).toEqual(expected);
+  });
 });
 
 describe("writeModelDisplayKeyframe()", () => {
+  it("Writes enabled state as 1", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: ModelDisplayKeyframe = {
+      frameNumber: 0,
+      visible: true,
+      ikStates: [],
+    };
+
+    writeModelDisplayKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    expect(view.getUint8(4)).toBe(1);
+  });
+
+  it("Writes disabled state as 0", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: ModelDisplayKeyframe = {
+      frameNumber: 0,
+      visible: false,
+      ikStates: [],
+    };
+
+    writeModelDisplayKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    expect(view.getUint8(4)).toBe(0);
+  });
+});
+
+describe("writeModelDisplayKeyframes()", () => {
   it("Writes an empty keyframe array", () => {
     const writer = new BinaryWriter();
 
@@ -1718,10 +1802,12 @@ describe("writeModelDisplayKeyframe()", () => {
     // First keyframe
     expect(view.getUint32(4, true)).toBe(30);
     expect(view.getUint32(9, true)).toBe(2);
+    expect(view.getUint8(33)).toBe(0);
 
     // Second keyframe
     expect(view.getUint32(55, true)).toBe(0);
     expect(view.getUint32(60, true)).toBe(0);
+    expect(view.getUint8(54)).toBe(1);
   });
 });
 
@@ -1783,6 +1869,12 @@ describe("writeVMD()", () => {
     const writtenBytes = writeVMD(vmd);
 
     expect(writtenBytes).toEqual(originalBytes);
+    expect(vmd.modelDisplayKeyframes.length).toBeGreaterThan(0);
+    expect(
+      vmd.modelDisplayKeyframes.some(
+        (keyframe) => keyframe.ikStates.length > 0,
+      ),
+    ).toBe(true);
   });
 
   it("Preserves the original camera VMD data", async () => {
@@ -1823,15 +1915,58 @@ describe("writeVMD()", () => {
       await readFile("tests/fixtures/test.vmd"),
     );
 
-    const original = readVMD(originalBytes);
+    const vmd = readVMD(originalBytes);
 
-    const target = original.boneKeyframes[0];
+    const target = vmd.boneKeyframes[0];
 
     target.interpolation.x.x1 = 25;
 
-    const bytes = writeVMD(original);
+    const bytes = writeVMD(vmd);
     const actual = readVMD(bytes);
 
     expect(actual.boneKeyframes[0].interpolation).toEqual(target.interpolation);
+  });
+
+  it("Writes modified camera interpolation correctly", async () => {
+    const originalBytes = new Uint8Array(
+      await readFile("tests/fixtures/test-camera.vmd"),
+    );
+
+    const vmd = readVMD(originalBytes);
+    const target = vmd.cameraKeyframes[0];
+
+    target.interpolation.x.x1 = 25;
+
+    const bytes = writeVMD(vmd);
+    const actual = readVMD(bytes);
+
+    expect(actual.cameraKeyframes[0].interpolation).toEqual(
+      target.interpolation,
+    );
+  });
+
+  it("Writes remaining data at the end", () => {
+    const remainingData = new Uint8Array([0x12, 0x34, 0x56]);
+
+    const vmd: VMD = {
+      header: {
+        version: 2,
+        modelName: "初音ミク",
+        rawModelName: new Uint8Array(),
+        originalModelName: "",
+      },
+      boneKeyframes: [],
+      morphKeyframes: [],
+      cameraKeyframes: [],
+      lightKeyframes: [],
+      selfShadowKeyframes: [],
+      modelDisplayKeyframes: [],
+      remainingData,
+      warnings: [],
+    };
+
+    const bytes = writeVMD(vmd);
+
+    expect(bytes.slice(-remainingData.length)).toEqual(remainingData);
   });
 });
