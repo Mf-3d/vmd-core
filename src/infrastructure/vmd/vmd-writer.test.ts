@@ -395,6 +395,118 @@ describe("writeBoneInterpolation()", () => {
 
     expect(actual).toEqual(modified);
   });
+
+  it("Throws RangeError for negative interpolation values", () => {
+    const interpolation: BoneInterpolation = {
+      x: { x1: -1, y1: 30, x2: 20, y2: 40 },
+      y: { x1: 5, y1: 7, x2: 6, y2: 8 },
+      z: { x1: 9, y1: 11, x2: 10, y2: 12 },
+      rotation: { x1: 13, y1: 15, x2: 14, y2: 16 },
+    };
+
+    const writer = new BinaryWriter();
+
+    expect(() => writeBoneInterpolation(interpolation, writer)).toThrow(
+      RangeError,
+    );
+  });
+
+  it("Throws RangeError for interpolation values above the upper limit", () => {
+    const interpolation: BoneInterpolation = {
+      x: { x1: 256, y1: 30, x2: 20, y2: 40 },
+      y: { x1: 5, y1: 7, x2: 6, y2: 8 },
+      z: { x1: 9, y1: 11, x2: 10, y2: 12 },
+      rotation: { x1: 13, y1: 15, x2: 14, y2: 16 },
+    };
+
+    const writer = new BinaryWriter();
+
+    expect(() => writeBoneInterpolation(interpolation, writer)).toThrow(
+      RangeError,
+    );
+  });
+
+  it("Throws RangeError for non-integer interpolation values", () => {
+    const interpolation: BoneInterpolation = {
+      x: { x1: 12.5, y1: 30, x2: 20, y2: 40 },
+      y: { x1: 5, y1: 7, x2: 6, y2: 8 },
+      z: { x1: 9, y1: 11, x2: 10, y2: 12 },
+      rotation: { x1: 13, y1: 15, x2: 14, y2: 16 },
+    };
+
+    const writer = new BinaryWriter();
+
+    expect(() => writeBoneInterpolation(interpolation, writer)).toThrow(
+      RangeError,
+    );
+  });
+
+  it("Throws RangeError for modified interpolation values above the upper limit", () => {
+    const original: BoneInterpolation = {
+      x: { x1: 10, y1: 30, x2: 20, y2: 40 },
+      y: { x1: 5, y1: 7, x2: 6, y2: 8 },
+      z: { x1: 9, y1: 11, x2: 10, y2: 12 },
+      rotation: { x1: 13, y1: 15, x2: 14, y2: 16 },
+    };
+
+    const rawWriter = new BinaryWriter();
+    writeBoneInterpolation(original, rawWriter);
+
+    const rawInterpolation = rawWriter.getBytes();
+
+    const modified: BoneInterpolation = {
+      ...original,
+      x: { ...original.x, x1: 256 },
+    };
+
+    const writer = new BinaryWriter();
+
+    expect(() =>
+      writeBoneInterpolation(modified, writer, rawInterpolation),
+    ).toThrow(RangeError);
+  });
+
+  it("Throws RangeError for modified interpolation values below the lower limit", () => {
+    const original: BoneInterpolation = {
+      x: { x1: 10, y1: 30, x2: 20, y2: 40 },
+      y: { x1: 5, y1: 7, x2: 6, y2: 8 },
+      z: { x1: 9, y1: 11, x2: 10, y2: 12 },
+      rotation: { x1: 13, y1: 15, x2: 14, y2: 16 },
+    };
+
+    const rawWriter = new BinaryWriter();
+    writeBoneInterpolation(original, rawWriter);
+
+    const rawInterpolation = rawWriter.getBytes();
+
+    const modified: BoneInterpolation = {
+      ...original,
+      x: { ...original.x, x1: -1 },
+    };
+
+    const writer = new BinaryWriter();
+
+    expect(() =>
+      writeBoneInterpolation(modified, writer, rawInterpolation),
+    ).toThrow(RangeError);
+  });
+
+  it("Writes boundary interpolation values correctly", () => {
+    const interpolation: BoneInterpolation = {
+      x: { x1: 0, y1: 255, x2: 255, y2: 0 },
+      y: { x1: 5, y1: 7, x2: 6, y2: 8 },
+      z: { x1: 9, y1: 11, x2: 10, y2: 12 },
+      rotation: { x1: 13, y1: 15, x2: 14, y2: 16 },
+    };
+
+    const writer = new BinaryWriter();
+
+    writeBoneInterpolation(interpolation, writer);
+
+    const actual = readBoneInterpolation(writer.getBytes());
+
+    expect(actual).toEqual(interpolation);
+  });
 });
 
 describe("writeMorphKeyframe()", () => {

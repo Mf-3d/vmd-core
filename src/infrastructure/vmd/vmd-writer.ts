@@ -128,6 +128,11 @@ function createBoneInterpolationBytes(
 ): Uint8Array {
   const { x, y, z, rotation } = interpolation;
 
+  validateBoneBezierCurve(x);
+  validateBoneBezierCurve(y);
+  validateBoneBezierCurve(z);
+  validateBoneBezierCurve(rotation);
+
   const bytes = new Uint8Array(64);
 
   bytes.set(
@@ -219,6 +224,14 @@ function createBoneInterpolationBytes(
   );
 
   return bytes;
+}
+
+function validateBoneBezierCurve(curve: BezierCurve): void {
+  const values = [curve.x1, curve.y1, curve.x2, curve.y2];
+
+  if (values.some((value) => !Number.isInteger(value) || value < 0 || value > 255)) {
+    throw new RangeError("Bone interpolation values must be integers between 0 and 255.");
+  }
 }
 
 export function writeBoneInterpolation(
