@@ -161,7 +161,8 @@ export function readCameraKeyframe(reader: BinaryReader): CameraKeyframe {
     z: reader.readFloat32(),
   };
 
-  const interpolation = readCameraInterpolation(reader.readBytes(24));
+  const rawInterpolation = reader.readBytes(24);
+  const interpolation = readCameraInterpolation(rawInterpolation);
   const viewAngle = reader.readUint32();
   const perspective = reader.readUint8() === 0;
 
@@ -171,6 +172,7 @@ export function readCameraKeyframe(reader: BinaryReader): CameraKeyframe {
     position,
     rotation,
     interpolation,
+    rawInterpolation,
     viewAngle,
     perspective,
   };

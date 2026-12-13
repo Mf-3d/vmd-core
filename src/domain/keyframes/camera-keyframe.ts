@@ -16,6 +16,7 @@ export type CameraKeyframe = {
   position: Vector3;
   rotation: Vector3;
   interpolation: CameraInterpolation;
+  rawInterpolation: Uint8Array;
   viewAngle: number;
   perspective: boolean;
 };
