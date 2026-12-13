@@ -4,6 +4,8 @@ import {
   writeBoneKeyframes,
   writeCameraKeyframe,
   writeCameraKeyframes,
+  writeLightKeyframe,
+  writeLightKeyframes,
   writeMorphKeyframe,
   writeMorphKeyframes,
   writeVMDHeader,
@@ -12,6 +14,7 @@ import { BinaryWriter } from "../binary/binary-writer.js";
 import { BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
 import { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
 import { CameraKeyframe } from "../../domain/keyframes/camera-keyframe.js";
+import { LightKeyframe } from "../../domain/keyframes/light-keyframe.js";
 
 describe("writeVMDHeader()", () => {
   it("writes a 50-byte VMD 2.0 header", () => {
@@ -246,7 +249,7 @@ describe("writeMorphKeyframe()", () => {
     writeMorphKeyframe(keyframe, writer);
 
     const bytes = writer.getBytes();
-    const view = new DataView(bytes.buffer);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
     expect(view.getUint32(15, true)).toBe(30);
     expect(view.getFloat32(19, true)).toBeCloseTo(0.1);
@@ -375,7 +378,7 @@ describe("writeMorphKeyframes()", () => {
     writeMorphKeyframes(keyframes, writer);
 
     const bytes = writer.getBytes();
-    const view = new DataView(bytes.buffer);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
     // Keyframe count
     expect(view.getUint32(0, true)).toBe(keyframes.length);
@@ -660,5 +663,151 @@ describe("writeCameraKeyframes()", () => {
     expect(view.getUint32(0, true)).toBe(keyframes.length);
     expect(view.getUint32(4, true)).toBe(30);
     expect(view.getUint32(65, true)).toBe(0);
+  });
+});
+
+describe("writeLightKeyframe()", () => {
+  it("Writes a light keyframe as 28 bytes", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: LightKeyframe = {
+      frameNumber: 0,
+      color: {
+        x: 1,
+        y: 0,
+        z: 1,
+      },
+      direction: {
+        x: 3,
+        y: 2,
+        z: 3,
+      },
+    };
+
+    writeLightKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes.length).toBe(28);
+  });
+
+  it("Writes frame number, color and direction correctly", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: LightKeyframe = {
+      frameNumber: 0,
+      color: {
+        x: 1,
+        y: 0,
+        z: 1,
+      },
+      direction: {
+        x: 3,
+        y: 2,
+        z: 3,
+      },
+    };
+
+    writeLightKeyframe(keyframe, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    expect(view.getUint32(0, true)).toBe(keyframe.frameNumber);
+
+    expect(view.getFloat32(4, true)).toBe(keyframe.color.x);
+    expect(view.getFloat32(8, true)).toBe(keyframe.color.y);
+    expect(view.getFloat32(12, true)).toBe(keyframe.color.z);
+
+    expect(view.getFloat32(16, true)).toBe(keyframe.direction.x);
+    expect(view.getFloat32(20, true)).toBe(keyframe.direction.y);
+    expect(view.getFloat32(24, true)).toBe(keyframe.direction.z);
+  });
+});
+
+describe("writeLightKeyframes()", () => {
+  it("Writes an empty keyframe array", () => {
+    const writer = new BinaryWriter();
+
+    const keyframes: LightKeyframe[] = [];
+
+    writeLightKeyframes(keyframes, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes.length).toBe(4);
+  });
+
+  it("Writes a single light keyframe", () => {
+    const writer = new BinaryWriter();
+
+    const keyframes: LightKeyframe[] = [
+      {
+        frameNumber: 0,
+        color: {
+          x: 1,
+          y: 0,
+          z: 1,
+        },
+        direction: {
+          x: 3,
+          y: 2,
+          z: 3,
+        },
+      },
+    ];
+
+    writeLightKeyframes(keyframes, writer);
+
+    const bytes = writer.getBytes();
+
+    expect(bytes.length).toBe(4 + 28 * keyframes.length);
+  });
+
+  it("Writes multiple light keyframes in the original order", () => {
+    const writer = new BinaryWriter();
+
+    const keyframes: LightKeyframe[] = [
+      {
+        frameNumber: 30,
+        color: {
+          x: 1,
+          y: 0,
+          z: 1,
+        },
+        direction: {
+          x: 3,
+          y: 2,
+          z: 3,
+        },
+      },
+      {
+        frameNumber: 0,
+        color: {
+          x: 0,
+          y: 1,
+          z: 1,
+        },
+        direction: {
+          x: 0,
+          y: 1,
+          z: 2,
+        },
+      },
+    ];
+
+    writeLightKeyframes(keyframes, writer);
+
+    const bytes = writer.getBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    // Keyframe count
+    expect(view.getUint32(0, true)).toBe(keyframes.length);
+
+    // First keyframe
+    expect(view.getUint32(4, true)).toBe(30);
+
+    // Second keyframe
+    expect(view.getUint32(32, true)).toBe(0);
   });
 });

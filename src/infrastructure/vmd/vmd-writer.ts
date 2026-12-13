@@ -1,5 +1,6 @@
 import { BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
 import { CameraKeyframe } from "../../domain/keyframes/camera-keyframe.js";
+import { LightKeyframe } from "../../domain/keyframes/light-keyframe.js";
 import { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
 import { VMDHeader } from "../../domain/vmd.js";
 import { BinaryWriter } from "../binary/binary-writer.js";
@@ -135,5 +136,31 @@ export function writeCameraKeyframes(
 
   for (const keyframe of keyframes) {
     writeCameraKeyframe(keyframe, writer);
+  }
+}
+
+export function writeLightKeyframe(
+  keyframe: LightKeyframe,
+  writer: BinaryWriter,
+): void {
+  writer.writeUint32(keyframe.frameNumber);
+
+  writer.writeFloat32(keyframe.color.x);
+  writer.writeFloat32(keyframe.color.y);
+  writer.writeFloat32(keyframe.color.z);
+
+  writer.writeFloat32(keyframe.direction.x);
+  writer.writeFloat32(keyframe.direction.y);
+  writer.writeFloat32(keyframe.direction.z);
+}
+
+export function writeLightKeyframes(
+  keyframes: LightKeyframe[],
+  writer: BinaryWriter,
+): void {
+  writer.writeUint32(keyframes.length);
+
+  for (const keyframe of keyframes) {
+    writeLightKeyframe(keyframe, writer);
   }
 }
