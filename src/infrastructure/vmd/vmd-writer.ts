@@ -2,7 +2,10 @@ import {
   BoneInterpolation,
   BoneKeyframe,
 } from "../../domain/keyframes/bone-keyframe.js";
-import { CameraKeyframe } from "../../domain/keyframes/camera-keyframe.js";
+import {
+  CameraInterpolation,
+  CameraKeyframe,
+} from "../../domain/keyframes/camera-keyframe.js";
 import { LightKeyframe } from "../../domain/keyframes/light-keyframe.js";
 import {
   IKState,
@@ -14,7 +17,10 @@ import { BezierCurve } from "../../domain/types/bezier-curve.js";
 import { VMD, VMDHeader } from "../../domain/vmd.js";
 import { BinaryWriter } from "../binary/binary-writer.js";
 import { encodeShiftJIS } from "../encoding/shift-jis.js";
-import { readBoneInterpolation } from "./vmd-reader.js";
+import {
+  readBoneInterpolation,
+  readCameraInterpolation,
+} from "./vmd-reader.js";
 
 export function writeVMDHeader(header: VMDHeader, writer: BinaryWriter): void {
   // VMD 2.0 signature
@@ -229,8 +235,12 @@ function createBoneInterpolationBytes(
 function validateBoneBezierCurve(curve: BezierCurve): void {
   const values = [curve.x1, curve.y1, curve.x2, curve.y2];
 
-  if (values.some((value) => !Number.isInteger(value) || value < 0 || value > 255)) {
-    throw new RangeError("Bone interpolation values must be integers between 0 and 255.");
+  if (
+    values.some((value) => !Number.isInteger(value) || value < 0 || value > 255)
+  ) {
+    throw new RangeError(
+      "Bone interpolation values must be integers between 0 and 255.",
+    );
   }
 }
 
@@ -309,7 +319,11 @@ export function writeCameraKeyframe(
   writer.writeFloat32(keyframe.rotation.y);
   writer.writeFloat32(keyframe.rotation.z);
 
-  writer.writeBytes(keyframe.rawInterpolation);
+  writeCameraInterpolation(
+    keyframe.interpolation,
+    writer,
+    keyframe.rawInterpolation,
+  );
 
   writer.writeUint32(keyframe.viewAngle);
 
@@ -325,6 +339,92 @@ export function writeCameraKeyframes(
   for (const keyframe of keyframes) {
     writeCameraKeyframe(keyframe, writer);
   }
+}
+
+function createCameraInterpolationBytes(
+  interpolation: CameraInterpolation,
+): Uint8Array {
+  const curves = [
+    interpolation.x,
+    interpolation.y,
+    interpolation.z,
+    interpolation.rotation,
+    interpolation.distance,
+    interpolation.viewAngle,
+  ];
+
+  for (const curve of curves) {
+    validateCameraBezierCurve(curve);
+  }
+
+  const bytes = new Uint8Array(24);
+
+  curves.forEach((curve, index) => {
+    const offset = index * 4;
+
+    bytes[offset] = curve.x1;
+    bytes[offset + 1] = curve.x2;
+    bytes[offset + 2] = curve.y1;
+    bytes[offset + 3] = curve.y2;
+  });
+
+  return bytes;
+}
+
+function isSameCameraInterpolation(
+  a: CameraInterpolation,
+  b: CameraInterpolation,
+): boolean {
+  const curves = ["x", "y", "z", "rotation", "distance", "viewAngle"] as const;
+
+  return curves.every((key) => {
+    const left = a[key];
+    const right = b[key];
+
+    return (
+      left.x1 === right.x1 &&
+      left.y1 === right.y1 &&
+      left.x2 === right.x2 &&
+      left.y2 === right.y2
+    );
+  });
+}
+
+function validateCameraBezierCurve(curve: BezierCurve): void {
+  const values = [curve.x1, curve.y1, curve.x2, curve.y2];
+
+  if (
+    values.some((value) => !Number.isInteger(value) || value < 0 || value > 255)
+  ) {
+    throw new RangeError(
+      "Camera interpolation values must be integers between 0 and 255.",
+    );
+  }
+}
+
+export function writeCameraInterpolation(
+  interpolation: CameraInterpolation,
+  writer: BinaryWriter,
+  rawInterpolation?: Uint8Array,
+): void {
+  if (rawInterpolation && rawInterpolation.length !== 24) {
+    throw new RangeError("Camera interpolation must be 24 bytes.");
+  }
+
+  const originalInterpolation = rawInterpolation
+    ? readCameraInterpolation(rawInterpolation)
+    : undefined;
+
+  if (
+    originalInterpolation &&
+    isSameCameraInterpolation(interpolation, originalInterpolation)
+  ) {
+    writer.writeBytes(rawInterpolation!);
+    return;
+  }
+
+  const bytes = createCameraInterpolationBytes(interpolation);
+  writer.writeBytes(bytes);
 }
 
 export function writeLightKeyframe(

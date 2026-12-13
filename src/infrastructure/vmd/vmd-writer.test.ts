@@ -4,6 +4,7 @@ import {
   writeBoneInterpolation,
   writeBoneKeyframe,
   writeBoneKeyframes,
+  writeCameraInterpolation,
   writeCameraKeyframe,
   writeCameraKeyframes,
   writeIKState,
@@ -25,7 +26,10 @@ import type {
   BoneKeyframe,
 } from "../../domain/keyframes/bone-keyframe.js";
 import type { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
-import type { CameraKeyframe } from "../../domain/keyframes/camera-keyframe.js";
+import type {
+  CameraInterpolation,
+  CameraKeyframe,
+} from "../../domain/keyframes/camera-keyframe.js";
 import type { LightKeyframe } from "../../domain/keyframes/light-keyframe.js";
 import type { SelfShadowKeyframe } from "../../domain/keyframes/selfshadow-keyframe.js";
 import type {
@@ -37,6 +41,7 @@ import { readFile } from "node:fs/promises";
 import {
   readBoneBezierCurve,
   readBoneInterpolation,
+  readCameraInterpolation,
   readVMD,
 } from "./vmd-reader.js";
 import { BezierCurve } from "../../domain/types/bezier-curve.js";
@@ -756,10 +761,6 @@ describe("writeCameraKeyframe()", () => {
   it("Preserves raw interpolation bytes", () => {
     const writer = new BinaryWriter();
 
-    const rawInterpolation = new Uint8Array(
-      Array.from({ length: 24 }, (_, i) => i),
-    );
-
     const keyframe: CameraKeyframe = {
       frameNumber: 0,
       distance: -45.0,
@@ -773,10 +774,18 @@ describe("writeCameraKeyframe()", () => {
         distance: { x1: 20, y1: 20, x2: 107, y2: 107 },
         viewAngle: { x1: 20, y1: 20, x2: 107, y2: 107 },
       },
-      rawInterpolation,
+      rawInterpolation: new Uint8Array(),
       viewAngle: 30,
       perspective: true,
     };
+
+    const rawWriter = new BinaryWriter();
+    writeCameraInterpolation(keyframe.interpolation, rawWriter);
+
+    const rawInterpolation = rawWriter.getBytes();
+
+    keyframe.interpolation = readCameraInterpolation(rawInterpolation);
+    keyframe.rawInterpolation = rawInterpolation;
 
     writeCameraKeyframe(keyframe, writer);
 
@@ -810,6 +819,30 @@ describe("writeCameraKeyframe()", () => {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
     expect(view.getUint32(56, true)).toBe(keyframe.viewAngle);
+  });
+
+  it("Throws RangeError for invalid view angle", () => {
+    const writer = new BinaryWriter();
+
+    const keyframe: CameraKeyframe = {
+      frameNumber: 0,
+      distance: -45.0,
+      position: { x: 0, y: 10, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      interpolation: {
+        x: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        y: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        z: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        rotation: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        distance: { x1: 20, y1: 20, x2: 107, y2: 107 },
+        viewAngle: { x1: 20, y1: 20, x2: 107, y2: 107 },
+      },
+      rawInterpolation: new Uint8Array(24),
+      viewAngle: -1,
+      perspective: true,
+    };
+
+    expect(() => writeCameraKeyframe(keyframe, writer)).toThrow(RangeError);
   });
 
   it("Writes perspective as 0 when enabled", () => {
@@ -868,6 +901,213 @@ describe("writeCameraKeyframe()", () => {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
     expect(view.getUint8(60)).toBe(1);
+  });
+});
+
+describe("writeCameraInterpolation()", () => {
+  it("Writes camera interpolation correctly", () => {
+    const interpolation: CameraInterpolation = {
+      x: { x1: 10, y1: 11, x2: 12, y2: 13 },
+      y: { x1: 20, y1: 21, x2: 22, y2: 23 },
+      z: { x1: 30, y1: 31, x2: 32, y2: 33 },
+      rotation: { x1: 40, y1: 41, x2: 42, y2: 43 },
+      distance: { x1: 50, y1: 51, x2: 52, y2: 53 },
+      viewAngle: { x1: 60, y1: 61, x2: 62, y2: 63 },
+    };
+
+    const writer = new BinaryWriter();
+
+    writeCameraInterpolation(interpolation, writer);
+
+    const actual = readCameraInterpolation(writer.getBytes());
+
+    expect(actual).toEqual(interpolation);
+  });
+
+  it("Preserves original camera interpolation when unchanged", () => {
+    const original: CameraInterpolation = {
+      x: { x1: 10, y1: 11, x2: 12, y2: 13 },
+      y: { x1: 20, y1: 21, x2: 22, y2: 23 },
+      z: { x1: 30, y1: 31, x2: 32, y2: 33 },
+      rotation: { x1: 40, y1: 41, x2: 42, y2: 43 },
+      distance: { x1: 50, y1: 51, x2: 52, y2: 53 },
+      viewAngle: { x1: 60, y1: 61, x2: 62, y2: 63 },
+    };
+
+    const rawWriter = new BinaryWriter();
+    writeCameraInterpolation(original, rawWriter);
+
+    const rawInterpolation = rawWriter.getBytes();
+
+    const writer = new BinaryWriter();
+    writeCameraInterpolation(original, writer, rawInterpolation);
+
+    expect(writer.getBytes()).toEqual(rawInterpolation);
+  });
+
+  it("Writes modified camera interpolation correctly", () => {
+    const original: CameraInterpolation = {
+      x: { x1: 10, y1: 11, x2: 12, y2: 13 },
+      y: { x1: 20, y1: 21, x2: 22, y2: 23 },
+      z: { x1: 30, y1: 31, x2: 32, y2: 33 },
+      rotation: { x1: 40, y1: 41, x2: 42, y2: 43 },
+      distance: { x1: 50, y1: 51, x2: 52, y2: 53 },
+      viewAngle: { x1: 60, y1: 61, x2: 62, y2: 63 },
+    };
+
+    const rawWriter = new BinaryWriter();
+    writeCameraInterpolation(original, rawWriter);
+
+    const rawInterpolation = rawWriter.getBytes();
+
+    const modified: CameraInterpolation = {
+      ...original,
+      x: { ...original.x, x1: 25 },
+    };
+
+    const writer = new BinaryWriter();
+
+    writeCameraInterpolation(modified, writer, rawInterpolation);
+
+    const actual = readCameraInterpolation(writer.getBytes());
+
+    expect(actual).toEqual(modified);
+  });
+
+  it("Writes multiple modified camera interpolation curves correctly", () => {
+    const original: CameraInterpolation = {
+      x: { x1: 10, y1: 11, x2: 12, y2: 13 },
+      y: { x1: 20, y1: 21, x2: 22, y2: 23 },
+      z: { x1: 30, y1: 31, x2: 32, y2: 33 },
+      rotation: { x1: 40, y1: 41, x2: 42, y2: 43 },
+      distance: { x1: 50, y1: 51, x2: 52, y2: 53 },
+      viewAngle: { x1: 60, y1: 61, x2: 62, y2: 63 },
+    };
+
+    const rawWriter = new BinaryWriter();
+    writeCameraInterpolation(original, rawWriter);
+
+    const rawInterpolation = rawWriter.getBytes();
+
+    const modified: CameraInterpolation = {
+      ...original,
+      x: { ...original.x, x1: 25 },
+      rotation: { ...original.rotation, y2: 35 },
+      viewAngle: { ...original.viewAngle, x2: 45 },
+    };
+
+    const writer = new BinaryWriter();
+
+    writeCameraInterpolation(modified, writer, rawInterpolation);
+
+    const actual = readCameraInterpolation(writer.getBytes());
+
+    expect(actual).toEqual(modified);
+  });
+
+  it("Throws RangeError for interpolation values below the lower limit", () => {
+    const interpolation: CameraInterpolation = {
+      x: { x1: -1, y1: 11, x2: 12, y2: 13 },
+      y: { x1: 20, y1: 21, x2: 22, y2: 23 },
+      z: { x1: 30, y1: 31, x2: 32, y2: 33 },
+      rotation: { x1: 40, y1: 41, x2: 42, y2: 43 },
+      distance: { x1: 50, y1: 51, x2: 52, y2: 53 },
+      viewAngle: { x1: 60, y1: 61, x2: 62, y2: 63 },
+    };
+
+    const writer = new BinaryWriter();
+
+    expect(() => writeCameraInterpolation(interpolation, writer)).toThrow(
+      RangeError,
+    );
+  });
+
+  it("Throws RangeError for interpolation values above the upper limit", () => {
+    const interpolation: CameraInterpolation = {
+      x: { x1: 10, y1: 11, x2: 12, y2: 13 },
+      y: { x1: 20, y1: 21, x2: 22, y2: 23 },
+      z: { x1: 30, y1: 31, x2: 32, y2: 33 },
+      rotation: { x1: 40, y1: 256, x2: 42, y2: 43 },
+      distance: { x1: 50, y1: 51, x2: 52, y2: 53 },
+      viewAngle: { x1: 60, y1: 61, x2: 62, y2: 63 },
+    };
+
+    const writer = new BinaryWriter();
+
+    expect(() => writeCameraInterpolation(interpolation, writer)).toThrow(
+      RangeError,
+    );
+  });
+
+  it("Throws RangeError for non-integer interpolation values", () => {
+    const interpolation: CameraInterpolation = {
+      x: { x1: 10, y1: 11, x2: 12, y2: 13 },
+      y: { x1: 20, y1: 21, x2: 12.5, y2: 23 },
+      z: { x1: 30, y1: 31, x2: 32, y2: 33 },
+      rotation: { x1: 40, y1: 41, x2: 42, y2: 43 },
+      distance: { x1: 50, y1: 51, x2: 52, y2: 53 },
+      viewAngle: { x1: 60, y1: 61, x2: 62, y2: 63 },
+    };
+
+    const writer = new BinaryWriter();
+
+    expect(() => writeCameraInterpolation(interpolation, writer)).toThrow(
+      RangeError,
+    );
+  });
+
+  it("Throws RangeError for modified interpolation values above the upper limit", () => {
+    const original: CameraInterpolation = {
+      x: { x1: 10, y1: 11, x2: 12, y2: 13 },
+      y: { x1: 20, y1: 21, x2: 22, y2: 23 },
+      z: { x1: 30, y1: 31, x2: 32, y2: 33 },
+      rotation: { x1: 40, y1: 41, x2: 42, y2: 43 },
+      distance: { x1: 50, y1: 51, x2: 52, y2: 53 },
+      viewAngle: { x1: 60, y1: 61, x2: 62, y2: 63 },
+    };
+
+    const rawWriter = new BinaryWriter();
+    writeCameraInterpolation(original, rawWriter);
+
+    const rawInterpolation = rawWriter.getBytes();
+
+    const modified: CameraInterpolation = {
+      ...original,
+      distance: { ...original.distance, x1: 256 },
+    };
+
+    const writer = new BinaryWriter();
+
+    expect(() =>
+      writeCameraInterpolation(modified, writer, rawInterpolation),
+    ).toThrow(RangeError);
+  });
+
+  it("Throws RangeError for modified interpolation values below the lower limit", () => {
+    const original: CameraInterpolation = {
+      x: { x1: 10, y1: 11, x2: 12, y2: 13 },
+      y: { x1: 20, y1: 21, x2: 22, y2: 23 },
+      z: { x1: 30, y1: 31, x2: 32, y2: 33 },
+      rotation: { x1: 40, y1: 41, x2: 42, y2: 43 },
+      distance: { x1: 50, y1: 51, x2: 52, y2: 53 },
+      viewAngle: { x1: 60, y1: 61, x2: 62, y2: 63 },
+    };
+
+    const rawWriter = new BinaryWriter();
+    writeCameraInterpolation(original, rawWriter);
+
+    const rawInterpolation = rawWriter.getBytes();
+
+    const modified: CameraInterpolation = {
+      ...original,
+      distance: { ...original.distance, x1: -1 },
+    };
+
+    const writer = new BinaryWriter();
+
+    expect(() =>
+      writeCameraInterpolation(modified, writer, rawInterpolation),
+    ).toThrow(RangeError);
   });
 });
 
