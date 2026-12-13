@@ -1,4 +1,7 @@
-import { BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
+import {
+  BoneInterpolation,
+  BoneKeyframe,
+} from "../../domain/keyframes/bone-keyframe.js";
 import { CameraKeyframe } from "../../domain/keyframes/camera-keyframe.js";
 import { LightKeyframe } from "../../domain/keyframes/light-keyframe.js";
 import {
@@ -7,9 +10,11 @@ import {
 } from "../../domain/keyframes/modeldisplay-keyframe.js";
 import { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
 import { SelfShadowKeyframe } from "../../domain/keyframes/selfshadow-keyframe.js";
+import { BezierCurve } from "../../domain/types/bezier-curve.js";
 import { VMD, VMDHeader } from "../../domain/vmd.js";
 import { BinaryWriter } from "../binary/binary-writer.js";
 import { encodeShiftJIS } from "../encoding/shift-jis.js";
+import { readBoneInterpolation } from "./vmd-reader.js";
 
 export function writeVMDHeader(header: VMDHeader, writer: BinaryWriter): void {
   // VMD 2.0 signature
@@ -61,8 +66,11 @@ export function writeBoneKeyframe(
   writer.writeFloat32(keyframe.rotation.z);
   writer.writeFloat32(keyframe.rotation.w);
 
-  // TODO: 変換作業を挟む
-  writer.writeBytes(keyframe.rawInterpolation);
+  writeBoneInterpolation(
+    keyframe.interpolation,
+    writer,
+    keyframe.rawInterpolation,
+  );
 }
 
 export function writeBoneKeyframes(
@@ -74,6 +82,168 @@ export function writeBoneKeyframes(
   for (const keyframe of keyframes) {
     writeBoneKeyframe(keyframe, writer);
   }
+}
+
+export function writeBoneBezierCurve(
+  curve: BezierCurve,
+  bytes: Uint8Array,
+  offset: number,
+): void {
+  const values = [curve.x1, curve.y1, curve.x2, curve.y2];
+
+  for (const value of values) {
+    if (!Number.isInteger(value) || value < 0 || value > 255) {
+      throw new RangeError(
+        "Bezier curve values must be integers between 0 and 255.",
+      );
+    }
+  }
+  bytes[offset] = curve.x1;
+  bytes[offset + 4] = curve.y1;
+  bytes[offset + 8] = curve.x2;
+  bytes[offset + 12] = curve.y2;
+}
+
+function isSameBoneInterpolation(
+  a: BoneInterpolation,
+  b: BoneInterpolation,
+): boolean {
+  const curves = ["x", "y", "z", "rotation"] as const;
+
+  return curves.every((key) => {
+    const left = a[key];
+    const right = b[key];
+
+    return (
+      left.x1 === right.x1 &&
+      left.y1 === right.y1 &&
+      left.x2 === right.x2 &&
+      left.y2 === right.y2
+    );
+  });
+}
+
+function createBoneInterpolationBytes(
+  interpolation: BoneInterpolation,
+): Uint8Array {
+  const { x, y, z, rotation } = interpolation;
+
+  const bytes = new Uint8Array(64);
+
+  bytes.set(
+    [
+      x.x1,
+      y.x1,
+      0,
+      0,
+      x.y1,
+      y.y1,
+      z.y1,
+      rotation.y1,
+      x.x2,
+      y.x2,
+      z.x2,
+      rotation.x2,
+      x.y2,
+      y.y2,
+      z.y2,
+      rotation.y2,
+    ],
+    0,
+  );
+
+  bytes.set(
+    [
+      y.x1,
+      z.x1,
+      rotation.x1,
+      x.y1,
+      y.y1,
+      z.y1,
+      rotation.y1,
+      x.x2,
+      y.x2,
+      z.x2,
+      rotation.x2,
+      x.y2,
+      y.y2,
+      z.y2,
+      rotation.y2,
+      0,
+    ],
+    16,
+  );
+
+  bytes.set(
+    [
+      z.x1,
+      rotation.x1,
+      x.y1,
+      y.y1,
+      z.y1,
+      rotation.y1,
+      x.x2,
+      y.x2,
+      z.x2,
+      rotation.x2,
+      x.y2,
+      y.y2,
+      z.y2,
+      rotation.y2,
+      0,
+      0,
+    ],
+    32,
+  );
+
+  bytes.set(
+    [
+      rotation.x1,
+      x.y1,
+      y.y1,
+      z.y1,
+      rotation.y1,
+      x.x2,
+      y.x2,
+      z.x2,
+      rotation.x2,
+      x.y2,
+      y.y2,
+      z.y2,
+      rotation.y2,
+      0,
+      0,
+      0,
+    ],
+    48,
+  );
+
+  return bytes;
+}
+
+export function writeBoneInterpolation(
+  interpolation: BoneInterpolation,
+  writer: BinaryWriter,
+  rawInterpolation?: Uint8Array,
+): void {
+  if (rawInterpolation && rawInterpolation.length !== 64) {
+    throw new RangeError("Bone interpolation must be 64 bytes.");
+  }
+
+  const originalInterpolation = rawInterpolation
+    ? readBoneInterpolation(rawInterpolation)
+    : undefined;
+
+  if (
+    originalInterpolation &&
+    isSameBoneInterpolation(interpolation, originalInterpolation)
+  ) {
+    writer.writeBytes(rawInterpolation!);
+    return;
+  }
+
+  const bytes = createBoneInterpolationBytes(interpolation);
+  writer.writeBytes(bytes);
 }
 
 export function writeMorphKeyframe(

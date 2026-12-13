@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  writeBoneBezierCurve,
+  writeBoneInterpolation,
   writeBoneKeyframe,
   writeBoneKeyframes,
   writeCameraKeyframe,
@@ -18,7 +20,10 @@ import {
 } from "./vmd-writer.js";
 import { BinaryWriter } from "../binary/binary-writer.js";
 import type { VMD } from "../../domain/vmd.js";
-import type { BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
+import type {
+  BoneInterpolation,
+  BoneKeyframe,
+} from "../../domain/keyframes/bone-keyframe.js";
 import type { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
 import type { CameraKeyframe } from "../../domain/keyframes/camera-keyframe.js";
 import type { LightKeyframe } from "../../domain/keyframes/light-keyframe.js";
@@ -29,7 +34,21 @@ import type {
 } from "../../domain/keyframes/modeldisplay-keyframe.js";
 import { decodeShiftJIS, encodeShiftJIS } from "../encoding/shift-jis.js";
 import { readFile } from "node:fs/promises";
-import { readVMD } from "./vmd-reader.js";
+import {
+  readBoneBezierCurve,
+  readBoneInterpolation,
+  readVMD,
+} from "./vmd-reader.js";
+import { BezierCurve } from "../../domain/types/bezier-curve.js";
+
+export function createBezierCurve(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): BezierCurve {
+  return { x1, y1, x2, y2 };
+}
 
 describe("writeVMDHeader()", () => {
   it("writes a 50-byte VMD 2.0 header", () => {
@@ -113,35 +132,35 @@ describe("writeBoneKeyframe()", () => {
     );
   });
 
-  it("preserves raw interpolation bytes", () => {
-    const writer = new BinaryWriter();
+  // it("preserves raw interpolation bytes", () => {
+  //   const writer = new BinaryWriter();
 
-    const rawInterpolation = new Uint8Array(
-      Array.from({ length: 64 }, (_, i) => i),
-    );
+  //   const rawInterpolation = new Uint8Array(
+  //     Array.from({ length: 64 }, (_, i) => i),
+  //   );
 
-    const keyframe: BoneKeyframe = {
-      boneName: "センター",
-      originalBoneName: "センター",
-      rawBoneName: new Uint8Array(15),
-      frameNumber: 30,
-      position: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      interpolation: {
-        x: { x1: 20, y1: 20, x2: 107, y2: 107 },
-        y: { x1: 20, y1: 20, x2: 107, y2: 107 },
-        z: { x1: 20, y1: 20, x2: 107, y2: 107 },
-        rotation: { x1: 20, y1: 20, x2: 107, y2: 107 },
-      },
-      rawInterpolation,
-    };
+  //   const keyframe: BoneKeyframe = {
+  //     boneName: "センター",
+  //     originalBoneName: "センター",
+  //     rawBoneName: new Uint8Array(15),
+  //     frameNumber: 30,
+  //     position: { x: 0, y: 0, z: 0 },
+  //     rotation: { x: 0, y: 0, z: 0, w: 1 },
+  //     interpolation: {
+  //       x: { x1: 20, y1: 20, x2: 107, y2: 107 },
+  //       y: { x1: 20, y1: 20, x2: 107, y2: 107 },
+  //       z: { x1: 20, y1: 20, x2: 107, y2: 107 },
+  //       rotation: { x1: 20, y1: 20, x2: 107, y2: 107 },
+  //     },
+  //     rawInterpolation,
+  //   };
 
-    writeBoneKeyframe(keyframe, writer);
+  //   writeBoneKeyframe(keyframe, writer);
 
-    const bytes = writer.getBytes();
+  //   const bytes = writer.getBytes();
 
-    expect(bytes.slice(47, 111)).toEqual(rawInterpolation);
-  });
+  //   expect(bytes.slice(47, 111)).toEqual(rawInterpolation);
+  // });
 
   it("Writes frame number, position, and rotation correctly", () => {
     const writer = new BinaryWriter();
@@ -181,6 +200,32 @@ describe("writeBoneKeyframe()", () => {
     expect(view.getFloat32(39, true)).toBeCloseTo(0.3);
     expect(view.getFloat32(43, true)).toBe(1);
   });
+  //   const writer = new BinaryWriter();
+
+  //   const keyframe: BoneKeyframe = {
+  //     boneName: "センター",
+  //     originalBoneName: "センター",
+  //     rawBoneName: new Uint8Array(15),
+  //     frameNumber: 30,
+  //     position: { x: 1.5, y: -2.5, z: 3.5 },
+  //     rotation: { x: 0.1, y: 0.2, z: 0.3, w: 1 },
+  //     interpolation: {
+  //       x: createBezierCurve(10, 30, 20, 40),
+  //       y: createBezierCurve(50, 70, 60, 80),
+  //       z: createBezierCurve(90, 110, 100, 120),
+  //       rotation: createBezierCurve(130, 150, 140, 160),
+  //     },
+  //     rawInterpolation: new Uint8Array(64),
+  //   };
+
+  //   writeBoneKeyframe(keyframe, writer);
+
+  //   expect(writer.getBytes().slice(47, 63)).toEqual(
+  //     new Uint8Array([
+  //       10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160,
+  //     ]),
+  //   );
+  // });
 });
 
 describe("writeBoneKeyframes()", () => {
@@ -228,6 +273,127 @@ describe("writeBoneKeyframes()", () => {
 
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     expect(view.getUint32(0, true)).toBe(2);
+  });
+});
+
+describe("writeBoneBezierCurve", () => {
+  it("Writes a bone bezier curve", () => {
+    const bytes = new Uint8Array(16);
+
+    writeBoneBezierCurve({ x1: 10, y1: 30, x2: 20, y2: 40 }, bytes, 0);
+
+    expect(bytes).toEqual(
+      new Uint8Array([10, 0, 0, 0, 30, 0, 0, 0, 20, 0, 0, 0, 40, 0, 0, 0]),
+    );
+  });
+
+  it("Rejects values outside the uint8 range", () => {
+    const bytes = new Uint8Array(16);
+
+    expect(() =>
+      writeBoneBezierCurve({ x1: 256, y1: 30, x2: 20, y2: 40 }, bytes, 0),
+    ).toThrow(RangeError);
+  });
+});
+
+describe("writeBoneInterpolation()", () => {
+  it("Writes all bone interpolation curves correctly", () => {
+    const interpolation: BoneInterpolation = {
+      x: { x1: 1, y1: 3, x2: 2, y2: 4 },
+      y: { x1: 5, y1: 7, x2: 6, y2: 8 },
+      z: { x1: 9, y1: 11, x2: 10, y2: 12 },
+      rotation: { x1: 13, y1: 15, x2: 14, y2: 16 },
+    };
+
+    const expected = new Uint8Array([
+      // 0–15
+      1, 5, 0, 0, 3, 7, 11, 15, 2, 6, 10, 14, 4, 8, 12, 16,
+
+      // 16–31
+      5, 9, 13, 3, 7, 11, 15, 2, 6, 10, 14, 4, 8, 12, 16, 0,
+
+      // 32–47
+      9, 13, 3, 7, 11, 15, 2, 6, 10, 14, 4, 8, 12, 16, 0, 0,
+
+      // 48–63
+      13, 3, 7, 11, 15, 2, 6, 10, 14, 4, 8, 12, 16, 0, 0, 0,
+    ]);
+
+    const writer = new BinaryWriter();
+
+    writeBoneInterpolation(interpolation, writer);
+
+    expect(writer.getBytes()).toEqual(expected);
+  });
+
+  it("Writes and reads bone interpolation correctly", () => {
+    const interpolation: BoneInterpolation = {
+      x: { x1: 10, y1: 30, x2: 20, y2: 40 },
+      y: { x1: 5, y1: 7, x2: 6, y2: 8 },
+      z: { x1: 9, y1: 11, x2: 10, y2: 12 },
+      rotation: { x1: 13, y1: 15, x2: 14, y2: 16 },
+    };
+
+    const writer = new BinaryWriter();
+
+    writeBoneInterpolation(interpolation, writer);
+
+    const actual = readBoneInterpolation(writer.getBytes());
+
+    expect(actual).toEqual(interpolation);
+  });
+
+  it("Writes modified bone interpolation correctly", () => {
+    const original: BoneInterpolation = {
+      x: { x1: 10, y1: 30, x2: 20, y2: 40 },
+      y: { x1: 5, y1: 7, x2: 6, y2: 8 },
+      z: { x1: 9, y1: 11, x2: 10, y2: 12 },
+      rotation: { x1: 13, y1: 15, x2: 14, y2: 16 },
+    };
+
+    const rawWriter = new BinaryWriter();
+    writeBoneInterpolation(original, rawWriter);
+
+    const rawInterpolation = rawWriter.getBytes();
+
+    const modified: BoneInterpolation = {
+      ...original,
+      x: { ...original.x, x1: 25 },
+    };
+
+    const writer = new BinaryWriter();
+    writeBoneInterpolation(modified, writer, rawInterpolation);
+
+    const actual = readBoneInterpolation(writer.getBytes());
+
+    expect(actual).toEqual(modified);
+  });
+
+  it("Writes multiple modified bone interpolation curves correctly", () => {
+    const original: BoneInterpolation = {
+      x: { x1: 10, y1: 30, x2: 20, y2: 40 },
+      y: { x1: 5, y1: 7, x2: 6, y2: 8 },
+      z: { x1: 9, y1: 11, x2: 10, y2: 12 },
+      rotation: { x1: 13, y1: 15, x2: 14, y2: 16 },
+    };
+
+    const rawWriter = new BinaryWriter();
+    writeBoneInterpolation(original, rawWriter);
+
+    const rawInterpolation = rawWriter.getBytes();
+
+    const modified: BoneInterpolation = {
+      ...original,
+      x: { ...original.x, x1: 25 },
+      rotation: { ...original.rotation, y2: 35 },
+    };
+
+    const writer = new BinaryWriter();
+    writeBoneInterpolation(modified, writer, rawInterpolation);
+
+    const actual = readBoneInterpolation(writer.getBytes());
+
+    expect(actual).toEqual(modified);
   });
 });
 
@@ -1256,7 +1422,7 @@ describe("writeVMD()", () => {
     expect(signature).toBe("Vocaloid Motion Data 0002");
   });
 
-  it("Preserves the original VMD data", async () => {
+  it("Preserves the original model VMD data", async () => {
     const originalBytes = new Uint8Array(
       await readFile("tests/fixtures/test.vmd"),
     );
