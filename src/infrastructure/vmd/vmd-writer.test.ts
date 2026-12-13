@@ -1577,4 +1577,21 @@ describe("writeVMD()", () => {
 
     expect(writtenBytes).toEqual(originalBytes);
   });
+
+  it("Writes modified bone interpolation correctly", async () => {
+    const originalBytes = new Uint8Array(
+      await readFile("tests/fixtures/test.vmd"),
+    );
+
+    const original = readVMD(originalBytes);
+
+    const target = original.boneKeyframes[0];
+
+    target.interpolation.x.x1 = 25;
+
+    const bytes = writeVMD(original);
+    const actual = readVMD(bytes);
+
+    expect(actual.boneKeyframes[0].interpolation).toEqual(target.interpolation);
+  });
 });
