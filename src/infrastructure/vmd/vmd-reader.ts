@@ -1,7 +1,4 @@
-import type {
-  BoneInterpolation,
-  BoneKeyframe,
-} from "../../domain/keyframes/bone-keyframe.js";
+import type { BoneInterpolation, BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
 import type {
   CameraInterpolation,
   CameraKeyframe,
@@ -72,10 +69,7 @@ export function readBoneKeyframe(reader: BinaryReader): BoneKeyframe {
   };
 }
 
-export function readBoneKeyframes(
-  reader: BinaryReader,
-  count: number,
-): BoneKeyframe[] {
+export function readBoneKeyframes(reader: BinaryReader, count: number): BoneKeyframe[] {
   const keyframes: BoneKeyframe[] = [];
 
   for (let i = 0; i < count; i++) {
@@ -102,12 +96,7 @@ export function readBoneInterpolation(bytes: Uint8Array): BoneInterpolation {
   const xBytes = new Uint8Array([bytes[0], bytes[4], bytes[8], bytes[12]]);
   const yBytes = new Uint8Array([bytes[16], bytes[20], bytes[24], bytes[28]]);
   const zBytes = new Uint8Array([bytes[32], bytes[36], bytes[40], bytes[44]]);
-  const rotationBytes = new Uint8Array([
-    bytes[48],
-    bytes[52],
-    bytes[56],
-    bytes[60],
-  ]);
+  const rotationBytes = new Uint8Array([bytes[48], bytes[52], bytes[56], bytes[60]]);
 
   return {
     x: readBoneBezierCurve(xBytes),
@@ -132,10 +121,7 @@ export function readMorphKeyframe(reader: BinaryReader): MorphKeyframe {
   };
 }
 
-export function readMorphKeyframes(
-  reader: BinaryReader,
-  count: number,
-): MorphKeyframe[] {
+export function readMorphKeyframes(reader: BinaryReader, count: number): MorphKeyframe[] {
   const keyframes: MorphKeyframe[] = [];
 
   for (let i = 0; i < count; i++) {
@@ -178,10 +164,7 @@ export function readCameraKeyframe(reader: BinaryReader): CameraKeyframe {
   };
 }
 
-export function readCameraKeyframes(
-  reader: BinaryReader,
-  count: number,
-): CameraKeyframe[] {
+export function readCameraKeyframes(reader: BinaryReader, count: number): CameraKeyframe[] {
   const keyframes: CameraKeyframe[] = [];
 
   for (let i = 0; i < count; i++) {
@@ -200,9 +183,7 @@ export function readCameraBezierCurve(bytes: Uint8Array): BezierCurve {
   };
 }
 
-export function readCameraInterpolation(
-  bytes: Uint8Array,
-): CameraInterpolation {
+export function readCameraInterpolation(bytes: Uint8Array): CameraInterpolation {
   if (bytes.length !== 24) {
     throw new RangeError("Camera interpolation must be 24 bytes.");
   }
@@ -246,10 +227,7 @@ export function readLightKeyframe(reader: BinaryReader): LightKeyframe {
   };
 }
 
-export function readLightKeyframes(
-  reader: BinaryReader,
-  count: number,
-): LightKeyframe[] {
+export function readLightKeyframes(reader: BinaryReader, count: number): LightKeyframe[] {
   const keyframes: LightKeyframe[] = [];
 
   for (let i = 0; i < count; i++) {
@@ -259,9 +237,7 @@ export function readLightKeyframes(
   return keyframes;
 }
 
-export function readSelfShadowKeyframe(
-  reader: BinaryReader,
-): SelfShadowKeyframe {
+export function readSelfShadowKeyframe(reader: BinaryReader): SelfShadowKeyframe {
   const frameNumber = reader.readUint32();
   const mode = reader.readUint8();
   const distance = reader.readFloat32();
@@ -277,10 +253,7 @@ export function readSelfShadowKeyframe(
   };
 }
 
-export function readSelfShadowKeyframes(
-  reader: BinaryReader,
-  count: number,
-): SelfShadowKeyframe[] {
+export function readSelfShadowKeyframes(reader: BinaryReader, count: number): SelfShadowKeyframe[] {
   const keyframes: SelfShadowKeyframe[] = [];
 
   for (let i = 0; i < count; i++) {
@@ -290,9 +263,7 @@ export function readSelfShadowKeyframes(
   return keyframes;
 }
 
-export function readModelDisplayKeyframe(
-  reader: BinaryReader,
-): ModelDisplayKeyframe {
+export function readModelDisplayKeyframe(reader: BinaryReader): ModelDisplayKeyframe {
   const frameNumber = reader.readUint32();
   const visible = reader.readUint8() !== 0;
   const ikCount = reader.readUint32();
@@ -324,7 +295,7 @@ export function readIKState(reader: BinaryReader): IKState {
 
 export function readModelDisplayKeyframes(
   reader: BinaryReader,
-  count: number,
+  count: number
 ): ModelDisplayKeyframe[] {
   const keyframes: ModelDisplayKeyframe[] = [];
 
@@ -356,10 +327,7 @@ export function readVMD(bytes: Uint8Array): VMD {
   const selfShadowKeyframes = readSelfShadowKeyframes(reader, selfShadowCount);
 
   const modelDisplayCount = reader.readUint32();
-  const modelDisplayKeyframes = readModelDisplayKeyframes(
-    reader,
-    modelDisplayCount,
-  );
+  const modelDisplayKeyframes = readModelDisplayKeyframes(reader, modelDisplayCount);
 
   const remainingData = reader.readBytes(bytes.length - reader.getOffset());
 

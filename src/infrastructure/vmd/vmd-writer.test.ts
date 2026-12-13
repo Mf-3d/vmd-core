@@ -21,10 +21,7 @@ import {
 } from "./vmd-writer.js";
 import { BinaryWriter } from "../binary/binary-writer.js";
 import type { VMD } from "../../domain/vmd.js";
-import type {
-  BoneInterpolation,
-  BoneKeyframe,
-} from "../../domain/keyframes/bone-keyframe.js";
+import type { BoneInterpolation, BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
 import type { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
 import type {
   CameraInterpolation,
@@ -41,19 +38,10 @@ import type {
 } from "../../domain/keyframes/modeldisplay-keyframe.js";
 import { decodeShiftJIS, encodeShiftJIS } from "../encoding/shift-jis.js";
 import { readFile } from "node:fs/promises";
-import {
-  readBoneInterpolation,
-  readCameraInterpolation,
-  readVMD,
-} from "./vmd-reader.js";
+import { readBoneInterpolation, readCameraInterpolation, readVMD } from "./vmd-reader.js";
 import { BezierCurve } from "../../domain/types/bezier-curve.js";
 
-export function createBezierCurve(
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-): BezierCurve {
+export function createBezierCurve(x1: number, y1: number, x2: number, y2: number): BezierCurve {
   return { x1, y1, x2, y2 };
 }
 
@@ -66,12 +54,11 @@ describe("writeVMDHeader()", () => {
         version: 2,
         modelName: "Miku",
         rawModelName: new Uint8Array([
-          0x4d, 0x69, 0x6b, 0x75, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-          0,
+          0x4d, 0x69, 0x6b, 0x75, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         ]),
         originalModelName: "Miku",
       },
-      writer,
+      writer
     );
 
     const bytes = writer.getBytes();
@@ -81,7 +68,7 @@ describe("writeVMDHeader()", () => {
       new Uint8Array([
         ...new TextEncoder().encode("Vocaloid Motion Data 0002"),
         ...new Uint8Array(5),
-      ]),
+      ])
     );
   });
 });
@@ -135,7 +122,7 @@ describe("writeBoneKeyframe()", () => {
     writeBoneKeyframe(keyframe, writer);
 
     expect(writer.getBytes().slice(0, 15)).toEqual(
-      new Uint8Array([0x89, 0x45, 0x98, 0x72, ...new Uint8Array(11)]),
+      new Uint8Array([0x89, 0x45, 0x98, 0x72, ...new Uint8Array(11)])
     );
   });
 
@@ -289,17 +276,15 @@ describe("writeBoneBezierCurve", () => {
 
     writeBoneBezierCurve({ x1: 10, y1: 30, x2: 20, y2: 40 }, bytes, 0);
 
-    expect(bytes).toEqual(
-      new Uint8Array([10, 0, 0, 0, 30, 0, 0, 0, 20, 0, 0, 0, 40, 0, 0, 0]),
-    );
+    expect(bytes).toEqual(new Uint8Array([10, 0, 0, 0, 30, 0, 0, 0, 20, 0, 0, 0, 40, 0, 0, 0]));
   });
 
   it("Rejects values outside the uint8 range", () => {
     const bytes = new Uint8Array(16);
 
-    expect(() =>
-      writeBoneBezierCurve({ x1: 256, y1: 30, x2: 20, y2: 40 }, bytes, 0),
-    ).toThrow(RangeError);
+    expect(() => writeBoneBezierCurve({ x1: 256, y1: 30, x2: 20, y2: 40 }, bytes, 0)).toThrow(
+      RangeError
+    );
   });
 });
 
@@ -413,9 +398,7 @@ describe("writeBoneInterpolation()", () => {
 
     const writer = new BinaryWriter();
 
-    expect(() => writeBoneInterpolation(interpolation, writer)).toThrow(
-      RangeError,
-    );
+    expect(() => writeBoneInterpolation(interpolation, writer)).toThrow(RangeError);
   });
 
   it("Throws RangeError for interpolation values above the upper limit", () => {
@@ -428,9 +411,7 @@ describe("writeBoneInterpolation()", () => {
 
     const writer = new BinaryWriter();
 
-    expect(() => writeBoneInterpolation(interpolation, writer)).toThrow(
-      RangeError,
-    );
+    expect(() => writeBoneInterpolation(interpolation, writer)).toThrow(RangeError);
   });
 
   it("Throws RangeError for non-integer interpolation values", () => {
@@ -443,9 +424,7 @@ describe("writeBoneInterpolation()", () => {
 
     const writer = new BinaryWriter();
 
-    expect(() => writeBoneInterpolation(interpolation, writer)).toThrow(
-      RangeError,
-    );
+    expect(() => writeBoneInterpolation(interpolation, writer)).toThrow(RangeError);
   });
 
   it("Throws RangeError for modified interpolation values above the upper limit", () => {
@@ -468,9 +447,7 @@ describe("writeBoneInterpolation()", () => {
 
     const writer = new BinaryWriter();
 
-    expect(() =>
-      writeBoneInterpolation(modified, writer, rawInterpolation),
-    ).toThrow(RangeError);
+    expect(() => writeBoneInterpolation(modified, writer, rawInterpolation)).toThrow(RangeError);
   });
 
   it("Throws RangeError for modified interpolation values below the lower limit", () => {
@@ -493,9 +470,7 @@ describe("writeBoneInterpolation()", () => {
 
     const writer = new BinaryWriter();
 
-    expect(() =>
-      writeBoneInterpolation(modified, writer, rawInterpolation),
-    ).toThrow(RangeError);
+    expect(() => writeBoneInterpolation(modified, writer, rawInterpolation)).toThrow(RangeError);
   });
 
   it("Writes boundary interpolation values correctly", () => {
@@ -558,13 +533,7 @@ describe("writeMorphKeyframe()", () => {
   it("Preserves the original morph name bytes", () => {
     const writer = new BinaryWriter();
 
-    const rawMorphName = new Uint8Array([
-      0x62,
-      0x61,
-      0x73,
-      0x65,
-      ...new Uint8Array(11),
-    ]);
+    const rawMorphName = new Uint8Array([0x62, 0x61, 0x73, 0x65, ...new Uint8Array(11)]);
 
     const keyframe: MorphKeyframe = {
       morphName: "base",
@@ -593,17 +562,7 @@ describe("writeMorphKeyframe()", () => {
     writeMorphKeyframe(keyframe, writer);
 
     expect(writer.getBytes().slice(0, 15)).toEqual(
-      new Uint8Array([
-        0x8f,
-        0x89,
-        0x89,
-        0xb9,
-        0x83,
-        0x7e,
-        0x83,
-        0x4e,
-        ...new Uint8Array(7),
-      ]),
+      new Uint8Array([0x8f, 0x89, 0x89, 0xb9, 0x83, 0x7e, 0x83, 0x4e, ...new Uint8Array(7)])
     );
   });
 
@@ -1019,9 +978,7 @@ describe("writeCameraInterpolation()", () => {
 
     const writer = new BinaryWriter();
 
-    expect(() => writeCameraInterpolation(interpolation, writer)).toThrow(
-      RangeError,
-    );
+    expect(() => writeCameraInterpolation(interpolation, writer)).toThrow(RangeError);
   });
 
   it("Throws RangeError for interpolation values above the upper limit", () => {
@@ -1036,9 +993,7 @@ describe("writeCameraInterpolation()", () => {
 
     const writer = new BinaryWriter();
 
-    expect(() => writeCameraInterpolation(interpolation, writer)).toThrow(
-      RangeError,
-    );
+    expect(() => writeCameraInterpolation(interpolation, writer)).toThrow(RangeError);
   });
 
   it("Throws RangeError for non-integer interpolation values", () => {
@@ -1053,9 +1008,7 @@ describe("writeCameraInterpolation()", () => {
 
     const writer = new BinaryWriter();
 
-    expect(() => writeCameraInterpolation(interpolation, writer)).toThrow(
-      RangeError,
-    );
+    expect(() => writeCameraInterpolation(interpolation, writer)).toThrow(RangeError);
   });
 
   it("Throws RangeError for modified interpolation values above the upper limit", () => {
@@ -1080,9 +1033,7 @@ describe("writeCameraInterpolation()", () => {
 
     const writer = new BinaryWriter();
 
-    expect(() =>
-      writeCameraInterpolation(modified, writer, rawInterpolation),
-    ).toThrow(RangeError);
+    expect(() => writeCameraInterpolation(modified, writer, rawInterpolation)).toThrow(RangeError);
   });
 
   it("Throws RangeError for modified interpolation values below the lower limit", () => {
@@ -1107,9 +1058,7 @@ describe("writeCameraInterpolation()", () => {
 
     const writer = new BinaryWriter();
 
-    expect(() =>
-      writeCameraInterpolation(modified, writer, rawInterpolation),
-    ).toThrow(RangeError);
+    expect(() => writeCameraInterpolation(modified, writer, rawInterpolation)).toThrow(RangeError);
   });
 });
 
@@ -1860,26 +1809,18 @@ describe("writeVMD()", () => {
   });
 
   it("Preserves the original model VMD data", async () => {
-    const originalBytes = new Uint8Array(
-      await readFile("tests/fixtures/test.vmd"),
-    );
+    const originalBytes = new Uint8Array(await readFile("tests/fixtures/test.vmd"));
 
     const vmd = readVMD(originalBytes);
     const writtenBytes = writeVMD(vmd);
 
     expect(writtenBytes).toEqual(originalBytes);
     expect(vmd.modelDisplayKeyframes.length).toBeGreaterThan(0);
-    expect(
-      vmd.modelDisplayKeyframes.some(
-        (keyframe) => keyframe.ikStates.length > 0,
-      ),
-    ).toBe(true);
+    expect(vmd.modelDisplayKeyframes.some((keyframe) => keyframe.ikStates.length > 0)).toBe(true);
   });
 
   it("Preserves the original camera VMD data", async () => {
-    const originalBytes = new Uint8Array(
-      await readFile("tests/fixtures/test-camera.vmd"),
-    );
+    const originalBytes = new Uint8Array(await readFile("tests/fixtures/test-camera.vmd"));
 
     const vmd = readVMD(originalBytes);
     const writtenBytes = writeVMD(vmd);
@@ -1888,9 +1829,7 @@ describe("writeVMD()", () => {
   });
 
   it("Preserves the original light VMD data", async () => {
-    const originalBytes = new Uint8Array(
-      await readFile("tests/fixtures/test-light.vmd"),
-    );
+    const originalBytes = new Uint8Array(await readFile("tests/fixtures/test-light.vmd"));
 
     const vmd = readVMD(originalBytes);
     const writtenBytes = writeVMD(vmd);
@@ -1899,9 +1838,7 @@ describe("writeVMD()", () => {
   });
 
   it("Preserves the original self shadow VMD data", async () => {
-    const originalBytes = new Uint8Array(
-      await readFile("tests/fixtures/test-selfshadow.vmd"),
-    );
+    const originalBytes = new Uint8Array(await readFile("tests/fixtures/test-selfshadow.vmd"));
 
     const vmd = readVMD(originalBytes);
     const writtenBytes = writeVMD(vmd);
@@ -1910,9 +1847,7 @@ describe("writeVMD()", () => {
   });
 
   it("Writes modified bone interpolation correctly", async () => {
-    const originalBytes = new Uint8Array(
-      await readFile("tests/fixtures/test.vmd"),
-    );
+    const originalBytes = new Uint8Array(await readFile("tests/fixtures/test.vmd"));
 
     const vmd = readVMD(originalBytes);
 
@@ -1927,9 +1862,7 @@ describe("writeVMD()", () => {
   });
 
   it("Writes modified camera interpolation correctly", async () => {
-    const originalBytes = new Uint8Array(
-      await readFile("tests/fixtures/test-camera.vmd"),
-    );
+    const originalBytes = new Uint8Array(await readFile("tests/fixtures/test-camera.vmd"));
 
     const vmd = readVMD(originalBytes);
     const target = vmd.cameraKeyframes[0];
@@ -1939,9 +1872,7 @@ describe("writeVMD()", () => {
     const bytes = writeVMD(vmd);
     const actual = readVMD(bytes);
 
-    expect(actual.cameraKeyframes[0].interpolation).toEqual(
-      target.interpolation,
-    );
+    expect(actual.cameraKeyframes[0].interpolation).toEqual(target.interpolation);
   });
 
   it("Writes remaining data at the end", () => {

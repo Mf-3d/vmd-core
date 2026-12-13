@@ -27,9 +27,7 @@ describe("BinaryReader", () => {
       const data = new Uint8Array([10, 20, 30, 40]);
       const reader = new BinaryReader(data);
 
-      expect(() => reader.readBytes(5)).toThrow(
-        "Unexpected end of binary data.",
-      );
+      expect(() => reader.readBytes(5)).toThrow("Unexpected end of binary data.");
     });
   });
 

@@ -109,10 +109,9 @@ describe("readBoneBezierCurve()", () => {
 describe("readBoneInterpolation()", () => {
   it("Reads bone interpolation", () => {
     const bytes = new Uint8Array([
-      20, 20, 0, 0, 20, 20, 20, 20, 107, 107, 107, 107, 107, 107, 107, 107, 20,
-      20, 20, 20, 20, 20, 20, 107, 107, 107, 107, 107, 107, 107, 107, 0, 20, 20,
-      20, 20, 20, 20, 107, 107, 107, 107, 107, 107, 107, 107, 0, 0, 20, 20, 20,
-      20, 20, 107, 107, 107, 107, 107, 107, 107, 107, 0, 0, 0,
+      20, 20, 0, 0, 20, 20, 20, 20, 107, 107, 107, 107, 107, 107, 107, 107, 20, 20, 20, 20, 20, 20,
+      20, 107, 107, 107, 107, 107, 107, 107, 107, 0, 20, 20, 20, 20, 20, 20, 107, 107, 107, 107,
+      107, 107, 107, 107, 0, 0, 20, 20, 20, 20, 20, 107, 107, 107, 107, 107, 107, 107, 107, 0, 0, 0,
     ]);
 
     expect(readBoneInterpolation(bytes)).toEqual({
@@ -147,9 +146,7 @@ describe("readMorphKeyframe()", () => {
 
     expect(morphCount).toBe(18);
 
-    expect(keyframe.rawMorphName).toEqual(
-      bytes.subarray(morphNameOffset, morphNameOffset + 15),
-    );
+    expect(keyframe.rawMorphName).toEqual(bytes.subarray(morphNameOffset, morphNameOffset + 15));
     expect(keyframe.morphName).toBe("base");
     expect(keyframe.originalMorphName).toBe(keyframe.morphName);
     expect(keyframe.frameNumber).toBe(0);
@@ -231,9 +228,7 @@ describe("readCameraKeyframes()", () => {
     const keyframes = readCameraKeyframes(reader, cameraCount);
 
     expect(keyframes).toHaveLength(4);
-    expect(keyframes.map((keyframe) => keyframe.frameNumber)).toEqual([
-      0, 30, 10, 20,
-    ]);
+    expect(keyframes.map((keyframe) => keyframe.frameNumber)).toEqual([0, 30, 10, 20]);
   });
 });
 
@@ -253,8 +248,8 @@ describe("readCameraBezierCurve()", () => {
 describe("readCameraInterpolation()", () => {
   it("Reads camera interpolation", () => {
     const bytes = new Uint8Array([
-      10, 20, 30, 40, 11, 21, 31, 41, 12, 22, 32, 42, 13, 23, 33, 43, 14, 24,
-      34, 44, 15, 25, 35, 45,
+      10, 20, 30, 40, 11, 21, 31, 41, 12, 22, 32, 42, 13, 23, 33, 43, 14, 24, 34, 44, 15, 25, 35,
+      45,
     ]);
 
     expect(readCameraInterpolation(bytes)).toEqual({
@@ -462,15 +457,13 @@ describe("readModelDisplayKeyframe()", () => {
     expect(keyframe.frameNumber).toBe(0);
     expect(keyframe.visible).toBe(true);
     expect(keyframe.ikStates.length).toBe(7);
-    expect(keyframe.ikStates[0].rawName).toEqual(
-      bytes.subarray(ikNameOffset, ikNameOffset + 20),
-    );
+    expect(keyframe.ikStates[0].rawName).toEqual(bytes.subarray(ikNameOffset, ikNameOffset + 20));
     expect(keyframe.ikStates[0].originalName).toBe(keyframe.ikStates[0].name);
     expect(
       keyframe.ikStates.map(({ name, enabled }) => ({
         name,
         enabled,
-      })),
+      }))
     ).toEqual([
       { enabled: true, name: "ﾈｸﾀｲＩＫ" },
       { enabled: true, name: "左髪ＩＫ" },
@@ -514,7 +507,7 @@ describe("readModelDisplayKeyframes()", () => {
       keyframes[0].ikStates.map(({ name, enabled }) => ({
         name,
         enabled,
-      })),
+      }))
     ).toEqual([
       { enabled: true, name: "ﾈｸﾀｲＩＫ" },
       { enabled: true, name: "左髪ＩＫ" },
@@ -594,10 +587,9 @@ describe("readVMD()", () => {
 
   it("Rejects an incomplete VMD", async () => {
     const headerBytes = [
-      86, 111, 99, 97, 108, 111, 105, 100, 32, 77, 111, 116, 105, 111, 110, 32,
-      68, 97, 116, 97, 32, 48, 48, 48, 50, 0, 0, 0, 0, 0, 143, 137, 137, 185,
-      131, 126, 131, 78, 0, 253, 253, 253, 253, 253, 253, 253, 253, 253, 253,
-      253,
+      86, 111, 99, 97, 108, 111, 105, 100, 32, 77, 111, 116, 105, 111, 110, 32, 68, 97, 116, 97, 32,
+      48, 48, 48, 50, 0, 0, 0, 0, 0, 143, 137, 137, 185, 131, 126, 131, 78, 0, 253, 253, 253, 253,
+      253, 253, 253, 253, 253, 253, 253,
     ];
 
     const bytes = new Uint8Array([

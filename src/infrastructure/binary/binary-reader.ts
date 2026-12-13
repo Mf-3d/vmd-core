@@ -25,9 +25,7 @@ export class BinaryReader {
       throw new RangeError("Unexpected end of binary data.");
     }
 
-    const bytes = new Uint8Array(
-      this.data.subarray(this.offset, this.offset + length),
-    );
+    const bytes = new Uint8Array(this.data.subarray(this.offset, this.offset + length));
     this.offset += length;
 
     return bytes;

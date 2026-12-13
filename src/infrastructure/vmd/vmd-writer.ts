@@ -1,7 +1,4 @@
-import type {
-  BoneInterpolation,
-  BoneKeyframe,
-} from "../../domain/keyframes/bone-keyframe.js";
+import type { BoneInterpolation, BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
 import type {
   CameraInterpolation,
   CameraKeyframe,
@@ -17,10 +14,7 @@ import type { BezierCurve } from "../../domain/types/bezier-curve.js";
 import type { VMD, VMDHeader } from "../../domain/vmd.js";
 import { BinaryWriter } from "../binary/binary-writer.js";
 import { encodeShiftJIS } from "../encoding/shift-jis.js";
-import {
-  readBoneInterpolation,
-  readCameraInterpolation,
-} from "./vmd-reader.js";
+import { readBoneInterpolation, readCameraInterpolation } from "./vmd-reader.js";
 
 export function writeVMDHeader(header: VMDHeader, writer: BinaryWriter): void {
   // VMD 2.0 signature
@@ -42,10 +36,7 @@ export function writeVMDHeader(header: VMDHeader, writer: BinaryWriter): void {
   }
 }
 
-export function writeBoneKeyframe(
-  keyframe: BoneKeyframe,
-  writer: BinaryWriter,
-): void {
+export function writeBoneKeyframe(keyframe: BoneKeyframe, writer: BinaryWriter): void {
   const boneName =
     keyframe.boneName === keyframe.originalBoneName
       ? keyframe.rawBoneName
@@ -72,17 +63,10 @@ export function writeBoneKeyframe(
   writer.writeFloat32(keyframe.rotation.z);
   writer.writeFloat32(keyframe.rotation.w);
 
-  writeBoneInterpolation(
-    keyframe.interpolation,
-    writer,
-    keyframe.rawInterpolation,
-  );
+  writeBoneInterpolation(keyframe.interpolation, writer, keyframe.rawInterpolation);
 }
 
-export function writeBoneKeyframes(
-  keyframes: BoneKeyframe[],
-  writer: BinaryWriter,
-): void {
+export function writeBoneKeyframes(keyframes: BoneKeyframe[], writer: BinaryWriter): void {
   writer.writeUint32(keyframes.length);
 
   for (const keyframe of keyframes) {
@@ -90,18 +74,12 @@ export function writeBoneKeyframes(
   }
 }
 
-export function writeBoneBezierCurve(
-  curve: BezierCurve,
-  bytes: Uint8Array,
-  offset: number,
-): void {
+export function writeBoneBezierCurve(curve: BezierCurve, bytes: Uint8Array, offset: number): void {
   const values = [curve.x1, curve.y1, curve.x2, curve.y2];
 
   for (const value of values) {
     if (!Number.isInteger(value) || value < 0 || value > 255) {
-      throw new RangeError(
-        "Bezier curve values must be integers between 0 and 255.",
-      );
+      throw new RangeError("Bezier curve values must be integers between 0 and 255.");
     }
   }
   bytes[offset] = curve.x1;
@@ -110,10 +88,7 @@ export function writeBoneBezierCurve(
   bytes[offset + 12] = curve.y2;
 }
 
-function isSameBoneInterpolation(
-  a: BoneInterpolation,
-  b: BoneInterpolation,
-): boolean {
+function isSameBoneInterpolation(a: BoneInterpolation, b: BoneInterpolation): boolean {
   const curves = ["x", "y", "z", "rotation"] as const;
 
   return curves.every((key) => {
@@ -121,17 +96,12 @@ function isSameBoneInterpolation(
     const right = b[key];
 
     return (
-      left.x1 === right.x1 &&
-      left.y1 === right.y1 &&
-      left.x2 === right.x2 &&
-      left.y2 === right.y2
+      left.x1 === right.x1 && left.y1 === right.y1 && left.x2 === right.x2 && left.y2 === right.y2
     );
   });
 }
 
-function createBoneInterpolationBytes(
-  interpolation: BoneInterpolation,
-): Uint8Array {
+function createBoneInterpolationBytes(interpolation: BoneInterpolation): Uint8Array {
   const { x, y, z, rotation } = interpolation;
 
   validateBoneBezierCurve(x);
@@ -160,7 +130,7 @@ function createBoneInterpolationBytes(
       z.y2,
       rotation.y2,
     ],
-    0,
+    0
   );
 
   bytes.set(
@@ -182,7 +152,7 @@ function createBoneInterpolationBytes(
       rotation.y2,
       0,
     ],
-    16,
+    16
   );
 
   bytes.set(
@@ -204,7 +174,7 @@ function createBoneInterpolationBytes(
       0,
       0,
     ],
-    32,
+    32
   );
 
   bytes.set(
@@ -226,7 +196,7 @@ function createBoneInterpolationBytes(
       0,
       0,
     ],
-    48,
+    48
   );
 
   return bytes;
@@ -235,19 +205,15 @@ function createBoneInterpolationBytes(
 function validateBoneBezierCurve(curve: BezierCurve): void {
   const values = [curve.x1, curve.y1, curve.x2, curve.y2];
 
-  if (
-    values.some((value) => !Number.isInteger(value) || value < 0 || value > 255)
-  ) {
-    throw new RangeError(
-      "Bone interpolation values must be integers between 0 and 255.",
-    );
+  if (values.some((value) => !Number.isInteger(value) || value < 0 || value > 255)) {
+    throw new RangeError("Bone interpolation values must be integers between 0 and 255.");
   }
 }
 
 export function writeBoneInterpolation(
   interpolation: BoneInterpolation,
   writer: BinaryWriter,
-  rawInterpolation?: Uint8Array,
+  rawInterpolation?: Uint8Array
 ): void {
   if (rawInterpolation && rawInterpolation.length !== 64) {
     throw new RangeError("Bone interpolation must be 64 bytes.");
@@ -257,10 +223,7 @@ export function writeBoneInterpolation(
     ? readBoneInterpolation(rawInterpolation)
     : undefined;
 
-  if (
-    originalInterpolation &&
-    isSameBoneInterpolation(interpolation, originalInterpolation)
-  ) {
+  if (originalInterpolation && isSameBoneInterpolation(interpolation, originalInterpolation)) {
     writer.writeBytes(rawInterpolation!);
     return;
   }
@@ -269,10 +232,7 @@ export function writeBoneInterpolation(
   writer.writeBytes(bytes);
 }
 
-export function writeMorphKeyframe(
-  keyframe: MorphKeyframe,
-  writer: BinaryWriter,
-): void {
+export function writeMorphKeyframe(keyframe: MorphKeyframe, writer: BinaryWriter): void {
   const morphName =
     keyframe.morphName === keyframe.originalMorphName
       ? keyframe.rawMorphName
@@ -293,10 +253,7 @@ export function writeMorphKeyframe(
   writer.writeFloat32(keyframe.weight);
 }
 
-export function writeMorphKeyframes(
-  keyframes: MorphKeyframe[],
-  writer: BinaryWriter,
-): void {
+export function writeMorphKeyframes(keyframes: MorphKeyframe[], writer: BinaryWriter): void {
   writer.writeUint32(keyframes.length);
 
   for (const keyframe of keyframes) {
@@ -304,10 +261,7 @@ export function writeMorphKeyframes(
   }
 }
 
-export function writeCameraKeyframe(
-  keyframe: CameraKeyframe,
-  writer: BinaryWriter,
-): void {
+export function writeCameraKeyframe(keyframe: CameraKeyframe, writer: BinaryWriter): void {
   writer.writeUint32(keyframe.frameNumber);
   writer.writeFloat32(keyframe.distance);
 
@@ -319,21 +273,14 @@ export function writeCameraKeyframe(
   writer.writeFloat32(keyframe.rotation.y);
   writer.writeFloat32(keyframe.rotation.z);
 
-  writeCameraInterpolation(
-    keyframe.interpolation,
-    writer,
-    keyframe.rawInterpolation,
-  );
+  writeCameraInterpolation(keyframe.interpolation, writer, keyframe.rawInterpolation);
 
   writer.writeUint32(keyframe.viewAngle);
 
   writer.writeUint8(keyframe.perspective ? 0 : 1);
 }
 
-export function writeCameraKeyframes(
-  keyframes: CameraKeyframe[],
-  writer: BinaryWriter,
-): void {
+export function writeCameraKeyframes(keyframes: CameraKeyframe[], writer: BinaryWriter): void {
   writer.writeUint32(keyframes.length);
 
   for (const keyframe of keyframes) {
@@ -341,9 +288,7 @@ export function writeCameraKeyframes(
   }
 }
 
-function createCameraInterpolationBytes(
-  interpolation: CameraInterpolation,
-): Uint8Array {
+function createCameraInterpolationBytes(interpolation: CameraInterpolation): Uint8Array {
   const curves = [
     interpolation.x,
     interpolation.y,
@@ -371,10 +316,7 @@ function createCameraInterpolationBytes(
   return bytes;
 }
 
-function isSameCameraInterpolation(
-  a: CameraInterpolation,
-  b: CameraInterpolation,
-): boolean {
+function isSameCameraInterpolation(a: CameraInterpolation, b: CameraInterpolation): boolean {
   const curves = ["x", "y", "z", "rotation", "distance", "viewAngle"] as const;
 
   return curves.every((key) => {
@@ -382,10 +324,7 @@ function isSameCameraInterpolation(
     const right = b[key];
 
     return (
-      left.x1 === right.x1 &&
-      left.y1 === right.y1 &&
-      left.x2 === right.x2 &&
-      left.y2 === right.y2
+      left.x1 === right.x1 && left.y1 === right.y1 && left.x2 === right.x2 && left.y2 === right.y2
     );
   });
 }
@@ -393,19 +332,15 @@ function isSameCameraInterpolation(
 function validateCameraBezierCurve(curve: BezierCurve): void {
   const values = [curve.x1, curve.y1, curve.x2, curve.y2];
 
-  if (
-    values.some((value) => !Number.isInteger(value) || value < 0 || value > 255)
-  ) {
-    throw new RangeError(
-      "Camera interpolation values must be integers between 0 and 255.",
-    );
+  if (values.some((value) => !Number.isInteger(value) || value < 0 || value > 255)) {
+    throw new RangeError("Camera interpolation values must be integers between 0 and 255.");
   }
 }
 
 export function writeCameraInterpolation(
   interpolation: CameraInterpolation,
   writer: BinaryWriter,
-  rawInterpolation?: Uint8Array,
+  rawInterpolation?: Uint8Array
 ): void {
   if (rawInterpolation && rawInterpolation.length !== 24) {
     throw new RangeError("Camera interpolation must be 24 bytes.");
@@ -415,10 +350,7 @@ export function writeCameraInterpolation(
     ? readCameraInterpolation(rawInterpolation)
     : undefined;
 
-  if (
-    originalInterpolation &&
-    isSameCameraInterpolation(interpolation, originalInterpolation)
-  ) {
+  if (originalInterpolation && isSameCameraInterpolation(interpolation, originalInterpolation)) {
     writer.writeBytes(rawInterpolation!);
     return;
   }
@@ -427,10 +359,7 @@ export function writeCameraInterpolation(
   writer.writeBytes(bytes);
 }
 
-export function writeLightKeyframe(
-  keyframe: LightKeyframe,
-  writer: BinaryWriter,
-): void {
+export function writeLightKeyframe(keyframe: LightKeyframe, writer: BinaryWriter): void {
   writer.writeUint32(keyframe.frameNumber);
 
   writer.writeFloat32(keyframe.color.x);
@@ -442,10 +371,7 @@ export function writeLightKeyframe(
   writer.writeFloat32(keyframe.direction.z);
 }
 
-export function writeLightKeyframes(
-  keyframes: LightKeyframe[],
-  writer: BinaryWriter,
-): void {
+export function writeLightKeyframes(keyframes: LightKeyframe[], writer: BinaryWriter): void {
   writer.writeUint32(keyframes.length);
 
   for (const keyframe of keyframes) {
@@ -453,10 +379,7 @@ export function writeLightKeyframes(
   }
 }
 
-export function writeSelfShadowKeyframe(
-  keyframe: SelfShadowKeyframe,
-  writer: BinaryWriter,
-): void {
+export function writeSelfShadowKeyframe(keyframe: SelfShadowKeyframe, writer: BinaryWriter): void {
   writer.writeUint32(keyframe.frameNumber);
 
   writer.writeUint8(keyframe.mode);
@@ -466,7 +389,7 @@ export function writeSelfShadowKeyframe(
 
 export function writeSelfShadowKeyframes(
   keyframes: SelfShadowKeyframe[],
-  writer: BinaryWriter,
+  writer: BinaryWriter
 ): void {
   writer.writeUint32(keyframes.length);
 
@@ -477,7 +400,7 @@ export function writeSelfShadowKeyframes(
 
 export function writeModelDisplayKeyframe(
   keyframe: ModelDisplayKeyframe,
-  writer: BinaryWriter,
+  writer: BinaryWriter
 ): void {
   writer.writeUint32(keyframe.frameNumber);
 
@@ -492,9 +415,7 @@ export function writeModelDisplayKeyframe(
 
 export function writeIKState(ikState: IKState, writer: BinaryWriter): void {
   const ikName =
-    ikState.name === ikState.originalName
-      ? ikState.rawName
-      : encodeShiftJIS(ikState.name);
+    ikState.name === ikState.originalName ? ikState.rawName : encodeShiftJIS(ikState.name);
 
   if (ikName.length > 20) {
     throw new RangeError("IK state name exceeds 20 bytes.");
@@ -511,7 +432,7 @@ export function writeIKState(ikState: IKState, writer: BinaryWriter): void {
 
 export function writeModelDisplayKeyframes(
   keyframes: ModelDisplayKeyframe[],
-  writer: BinaryWriter,
+  writer: BinaryWriter
 ): void {
   writer.writeUint32(keyframes.length);
 

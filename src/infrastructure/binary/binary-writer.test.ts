@@ -58,9 +58,7 @@ describe("BinaryWriter", () => {
 
       writer.writeUint32(0x12345678);
 
-      expect(writer.getBytes()).toEqual(
-        new Uint8Array([0x78, 0x56, 0x34, 0x12]),
-      );
+      expect(writer.getBytes()).toEqual(new Uint8Array([0x78, 0x56, 0x34, 0x12]));
     });
 
     it("Supports boundary values", () => {
@@ -69,9 +67,7 @@ describe("BinaryWriter", () => {
       writer.writeUint32(0);
       writer.writeUint32(0xffffffff);
 
-      expect(writer.getBytes()).toEqual(
-        new Uint8Array([0, 0, 0, 0, 255, 255, 255, 255]),
-      );
+      expect(writer.getBytes()).toEqual(new Uint8Array([0, 0, 0, 0, 255, 255, 255, 255]));
     });
 
     it("Throws when the value is out of range", () => {
@@ -113,9 +109,7 @@ describe("BinaryWriter", () => {
 
       writer.writeFloat32(1.0);
 
-      expect(writer.getBytes()).toEqual(
-        new Uint8Array([0x00, 0x00, 0x80, 0x3f]),
-      );
+      expect(writer.getBytes()).toEqual(new Uint8Array([0x00, 0x00, 0x80, 0x3f]));
     });
   });
 
@@ -126,7 +120,7 @@ describe("BinaryWriter", () => {
       writer.writeString("Miku", 8);
 
       expect(writer.getBytes()).toEqual(
-        new Uint8Array([0x4d, 0x69, 0x6b, 0x75, 0x00, 0x00, 0x00, 0x00]),
+        new Uint8Array([0x4d, 0x69, 0x6b, 0x75, 0x00, 0x00, 0x00, 0x00])
       );
     });
 
@@ -136,9 +130,7 @@ describe("BinaryWriter", () => {
       writer.writeString("初音ミク", 10);
 
       expect(writer.getBytes()).toEqual(
-        new Uint8Array([
-          0x8f, 0x89, 0x89, 0xb9, 0x83, 0x7e, 0x83, 0x4e, 0x00, 0x00,
-        ]),
+        new Uint8Array([0x8f, 0x89, 0x89, 0xb9, 0x83, 0x7e, 0x83, 0x4e, 0x00, 0x00])
       );
     });
 
@@ -147,9 +139,7 @@ describe("BinaryWriter", () => {
 
       writer.writeString("Miku", 4);
 
-      expect(writer.getBytes()).toEqual(
-        new Uint8Array([0x4d, 0x69, 0x6b, 0x75]),
-      );
+      expect(writer.getBytes()).toEqual(new Uint8Array([0x4d, 0x69, 0x6b, 0x75]));
     });
 
     it("Writes zeros for an empty string", () => {

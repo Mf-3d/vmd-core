@@ -26,7 +26,7 @@ export class BinaryWriter {
         (value >>> 8) & 0xff,
         (value >>> 16) & 0xff,
         (value >>> 24) & 0xff,
-      ]),
+      ])
     );
   }
 
