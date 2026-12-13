@@ -42,7 +42,6 @@ import type {
 import { decodeShiftJIS, encodeShiftJIS } from "../encoding/shift-jis.js";
 import { readFile } from "node:fs/promises";
 import {
-  readBoneBezierCurve,
   readBoneInterpolation,
   readCameraInterpolation,
   readVMD,

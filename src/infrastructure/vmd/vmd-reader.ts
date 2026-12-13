@@ -6,15 +6,15 @@ import type {
   CameraInterpolation,
   CameraKeyframe,
 } from "../../domain/keyframes/camera-keyframe.js";
-import { LightKeyframe } from "../../domain/keyframes/light-keyframe.js";
-import {
+import type { LightKeyframe } from "../../domain/keyframes/light-keyframe.js";
+import type {
   IKState,
   ModelDisplayKeyframe,
 } from "../../domain/keyframes/modeldisplay-keyframe.js";
-import { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
-import { SelfShadowKeyframe } from "../../domain/keyframes/selfshadow-keyframe.js";
-import { BezierCurve } from "../../domain/types/bezier-curve.js";
-import { VMDWarning } from "../../domain/types/vmd-warning.js";
+import type { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
+import type { SelfShadowKeyframe } from "../../domain/keyframes/selfshadow-keyframe.js";
+import type { BezierCurve } from "../../domain/types/bezier-curve.js";
+import type { VMDWarning } from "../../domain/types/vmd-warning.js";
 import type { VMD, VMDHeader } from "../../domain/vmd.js";
 import { BinaryReader } from "../binary/binary-reader.js";
 import { decodeShiftJIS } from "../encoding/shift-jis.js";

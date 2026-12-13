@@ -1,5 +1,5 @@
-import { BezierCurve } from "../types/bezier-curve.js";
-import { Vector3 } from "../types/vector3.js";
+import type { BezierCurve } from "../types/bezier-curve.js";
+import type { Vector3 } from "../types/vector3.js";
 
 export type CameraInterpolation = {
   x: BezierCurve;
