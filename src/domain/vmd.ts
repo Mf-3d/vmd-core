@@ -1,10 +1,10 @@
-import { BoneKeyframe } from "./keyframes/bone-keyframe.js";
-import { CameraKeyframe } from "./keyframes/camera-keyframe.js";
-import { LightKeyframe } from "./keyframes/light-keyframe.js";
-import { ModelDisplayKeyframe } from "./keyframes/modeldisplay-keyframe.js";
-import { MorphKeyframe } from "./keyframes/morph-keyframe.js";
-import { SelfShadowKeyframe } from "./keyframes/selfshadow-keyframe.js";
-import { VMDWarning } from "./types/vmd-warning.js";
+import { type BoneKeyframe } from "./keyframes/bone-keyframe.js";
+import { type CameraKeyframe } from "./keyframes/camera-keyframe.js";
+import { type LightKeyframe } from "./keyframes/light-keyframe.js";
+import { type ModelDisplayKeyframe } from "./keyframes/modeldisplay-keyframe.js";
+import { type MorphKeyframe } from "./keyframes/morph-keyframe.js";
+import { type SelfShadowKeyframe } from "./keyframes/selfshadow-keyframe.js";
+import { type VMDWarning } from "./types/vmd-warning.js";
 
 export type VMDVersion = 1 | 2;
 

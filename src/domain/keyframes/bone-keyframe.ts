@@ -1,6 +1,6 @@
-import { BezierCurve } from "../types/bezier-curve.js";
-import { Quaternion } from "../types/quaternion.js";
-import { Vector3 } from "../types/vector3.js";
+import { type BezierCurve } from "../types/bezier-curve.js";
+import { type Quaternion } from "../types/quaternion.js";
+import { type Vector3 } from "../types/vector3.js";
 
 export type BoneInterpolation = {
   x: BezierCurve;
