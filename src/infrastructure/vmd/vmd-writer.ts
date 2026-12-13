@@ -237,3 +237,18 @@ export function writeModelDisplayKeyframes(
   }
 }
 
+export function writeVMD(vmd: VMD): Uint8Array {
+  const writer = new BinaryWriter();
+
+  writeVMDHeader(vmd.header, writer);
+  writeBoneKeyframes(vmd.boneKeyframes, writer);
+  writeMorphKeyframes(vmd.morphKeyframes, writer);
+  writeCameraKeyframes(vmd.cameraKeyframes, writer);
+  writeLightKeyframes(vmd.lightKeyframes, writer);
+  writeSelfShadowKeyframes(vmd.selfShadowKeyframes, writer);
+  writeModelDisplayKeyframes(vmd.modelDisplayKeyframes, writer);
+
+  writer.writeBytes(vmd.remainingData);
+
+  return writer.getBytes();
+}

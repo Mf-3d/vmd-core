@@ -13,9 +13,11 @@ import {
   writeMorphKeyframes,
   writeSelfShadowKeyframe,
   writeSelfShadowKeyframes,
+  writeVMD,
   writeVMDHeader,
 } from "./vmd-writer.js";
 import { BinaryWriter } from "../binary/binary-writer.js";
+import type { VMD } from "../../domain/vmd.js";
 import type { BoneKeyframe } from "../../domain/keyframes/bone-keyframe.js";
 import type { MorphKeyframe } from "../../domain/keyframes/morph-keyframe.js";
 import type { CameraKeyframe } from "../../domain/keyframes/camera-keyframe.js";
@@ -25,7 +27,9 @@ import type {
   IKState,
   ModelDisplayKeyframe,
 } from "../../domain/keyframes/modeldisplay-keyframe.js";
-import { encodeShiftJIS } from "../encoding/shift-jis.js";
+import { decodeShiftJIS, encodeShiftJIS } from "../encoding/shift-jis.js";
+import { readFile } from "node:fs/promises";
+import { readVMD } from "./vmd-reader.js";
 
 describe("writeVMDHeader()", () => {
   it("writes a 50-byte VMD 2.0 header", () => {
@@ -1200,5 +1204,99 @@ describe("writeModelDisplayKeyframe()", () => {
     // Second keyframe
     expect(view.getUint32(55, true)).toBe(0);
     expect(view.getUint32(60, true)).toBe(0);
+  });
+});
+
+describe("writeVMD()", () => {
+  it("Writes an empty VMD", () => {
+    const vmd: VMD = {
+      header: {
+        version: 2,
+        modelName: "初音ミク",
+        rawModelName: new Uint8Array(),
+        originalModelName: "",
+      },
+      boneKeyframes: [],
+      morphKeyframes: [],
+      cameraKeyframes: [],
+      lightKeyframes: [],
+      selfShadowKeyframes: [],
+      modelDisplayKeyframes: [],
+      remainingData: new Uint8Array(),
+      warnings: [],
+    };
+
+    const bytes = writeVMD(vmd);
+
+    expect(bytes.length).toBe(50 + 6 * 4);
+  });
+
+  it("Writes the VMD header at the beginning", () => {
+    const vmd: VMD = {
+      header: {
+        version: 2,
+        modelName: "初音ミク",
+        rawModelName: new Uint8Array(),
+        originalModelName: "",
+      },
+      boneKeyframes: [],
+      morphKeyframes: [],
+      cameraKeyframes: [],
+      lightKeyframes: [],
+      selfShadowKeyframes: [],
+      modelDisplayKeyframes: [],
+      remainingData: new Uint8Array(),
+      warnings: [],
+    };
+
+    const bytes = writeVMD(vmd);
+
+    const signature = decodeShiftJIS(bytes.subarray(0, 30));
+
+    expect(signature).toBe("Vocaloid Motion Data 0002");
+  });
+
+  it("Preserves the original VMD data", async () => {
+    const originalBytes = new Uint8Array(
+      await readFile("tests/fixtures/test.vmd"),
+    );
+
+    const vmd = readVMD(originalBytes);
+    const writtenBytes = writeVMD(vmd);
+
+    expect(writtenBytes).toEqual(originalBytes);
+  });
+
+  it("Preserves the original camera VMD data", async () => {
+    const originalBytes = new Uint8Array(
+      await readFile("tests/fixtures/test-camera.vmd"),
+    );
+
+    const vmd = readVMD(originalBytes);
+    const writtenBytes = writeVMD(vmd);
+
+    expect(writtenBytes).toEqual(originalBytes);
+  });
+
+  it("Preserves the original light VMD data", async () => {
+    const originalBytes = new Uint8Array(
+      await readFile("tests/fixtures/test-light.vmd"),
+    );
+
+    const vmd = readVMD(originalBytes);
+    const writtenBytes = writeVMD(vmd);
+
+    expect(writtenBytes).toEqual(originalBytes);
+  });
+
+  it("Preserves the original self shadow VMD data", async () => {
+    const originalBytes = new Uint8Array(
+      await readFile("tests/fixtures/test-selfshadow.vmd"),
+    );
+
+    const vmd = readVMD(originalBytes);
+    const writtenBytes = writeVMD(vmd);
+
+    expect(writtenBytes).toEqual(originalBytes);
   });
 });
